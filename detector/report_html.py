@@ -194,6 +194,7 @@ def main():
     ap = argparse.ArgumentParser(description="生成 HTML 可视化报告")
     ap.add_argument("--results-dir", default=str(SCAN_OUTPUT_DIR))
     ap.add_argument("--out", default="output/report.html")
+    ap.add_argument("--no-open", action="store_true", help="生成后不自动打开浏览器")
     args = ap.parse_args()
 
     results_dir = Path(args.results_dir)
@@ -204,6 +205,12 @@ def main():
     print(f"  仓库: {stats['total']}")
     print(f"  verdict: {stats['by_verdict']}")
     print(f"  severity: {stats['by_severity']}")
+
+    # 自动打开浏览器（除非 --no-open）
+    if not args.no_open:
+        import webbrowser
+        webbrowser.open(out_path.resolve().as_uri())
+        print(f"  已在浏览器中打开")
     return 0
 
 

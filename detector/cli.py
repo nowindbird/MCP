@@ -91,7 +91,17 @@ def _usage() -> str:
                 lines.append(f"    {name:<{width}} → {COMMANDS[name]}")
             else:
                 lines.append(f"    {name:<{width}} → 内建命令")
-    lines += ["", "查看某子命令参数: python -m detector.cli <子命令> --help"]
+    lines += [
+        "",
+        "查看某子命令参数: mpv-detector <子命令> --help",
+        "",
+        "常用示例:",
+        "  mpv-detector run                 # 一键全流程（scan→summary→report）",
+        "  mpv-detector scan --repo-dir dateset/xxx  # 扫单个仓库",
+        "  mpv-detector tui                 # 交互式菜单",
+        "  mpv-detector check               # 环境自检",
+        "  mpv-detector test                # 跑单元测试",
+    ]
     return "\n".join(lines)
 
 

@@ -152,14 +152,18 @@ def main() -> int:
             if repo:
                 args += ["--repo", repo]
             _run_cli("scan", args)
+            # 扫完显示摘要
+            console.print("[green]扫描完成[/green]")
             # 扫完自动问是否生成 HTML 报告
-            if Prompt.ask("扫描完成，是否生成 HTML 报告？", choices=["y", "n"], default="y") == "y":
+            if Prompt.ask("是否生成 HTML 报告？", choices=["y", "n"], default="y") == "y":
                 out = Prompt.ask("报告输出路径", default="output/report.html").strip().strip('"').strip("'")
                 from pathlib import Path
                 ensure_dir(Path(out).parent)
                 stats = build_report(SCAN_OUTPUT_DIR, Path(out))
                 console.print(f"[green]报告已生成: {out}[/green]")
                 console.print(f"  仓库 {stats['total']}，verdict {stats['by_verdict']}")
+                import webbrowser
+                webbrowser.open(Path(out).resolve().as_uri())
 
         elif action == "summary":
             stage = Prompt.ask("stage (normalize/aggregate/report/all)", default="all")
