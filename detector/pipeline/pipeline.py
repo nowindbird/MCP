@@ -176,12 +176,25 @@ def run_auto_chain(scan_out: str = "", report_out: str = "",
                   ["report-html", "--results-dir", str(scan_dir), "--out", str(report)]))
 
     for i, (label, argv) in enumerate(steps, 1):
-        print(f"===== [{i}/{len(steps)}] {label} =====")
+        print(f"\n===== [{i}/{len(steps)}] {label} =====")
         code = run_cmd(argv, label="")
         if code != 0:
-            print(f"[流水线] 第 {i} 步退出码 {code}，中止", file=sys.stderr)
+            print(f"\n[流水线] 第 {i} 步失败（退出码 {code}）。", file=sys.stderr)
+            if i == 1:
+                print("  建议: 检查 dateset/ 目录是否存在，或用 --skip-scan 跳过扫描", file=sys.stderr)
+            elif i == 2:
+                print("  建议: 检查扫描结果目录是否有 JSON 文件", file=sys.stderr)
+            else:
+                print("  建议: 检查 scan_results/ 目录是否有数据", file=sys.stderr)
             return code
     print(f"\n[流水线] 完成。HTML 报告: {report}")
+    # 自动打开浏览器
+    import webbrowser
+    try:
+        webbrowser.open(report.resolve().as_uri())
+        print("  已在浏览器中打开")
+    except Exception:
+        pass
     return 0
 
 

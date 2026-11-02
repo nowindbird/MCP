@@ -33,11 +33,12 @@ console = Console()
 
 
 ACTIONS = [
+    ("一键全流程 (run)", "run"),
     ("扫描单个仓库 (scan)", "scan"),
     ("扫描结果汇总 (summary)", "summary"),
     ("生成 HTML 报告 (report-html)", "report-html"),
     ("查看已有结果摘要", "peek"),
-    ("跑完整流程 (flow)", "flow"),
+    ("跑语义流程 (flow)", "flow"),
     ("查看所有子命令", "list"),
     ("退出", "quit"),
 ]
@@ -136,6 +137,13 @@ def main() -> int:
             for name, mod in COMMANDS.items():
                 console.print(f"  [cyan]{name}[/cyan] → {mod}")
             print()
+            continue
+
+        if action == "run":
+            console.print("[cyan]一键全流程: scan → summary → report-html[/cyan]")
+            skip = Prompt.ask("跳过扫描（用已有结果）?", choices=["y", "n"], default="n")
+            args = ["--skip-scan"] if skip == "y" else []
+            _run_cli("run", args)
             continue
 
         if action == "scan":
