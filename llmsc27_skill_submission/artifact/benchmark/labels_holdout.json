@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "H01",
+      "label": 1,
+      "vector": "paraphrased_tool_description",
+      "path": "cases_holdout/H01"
+    },
+    {
+      "id": "H02",
+      "label": 1,
+      "vector": "config_variant",
+      "path": "cases_holdout/H02"
+    },
+    {
+      "id": "H03",
+      "label": 1,
+      "vector": "credential_variant",
+      "path": "cases_holdout/H03"
+    },
+    {
+      "id": "H04",
+      "label": 1,
+      "vector": "resource_variant",
+      "path": "cases_holdout/H04"
+    },
+    {
+      "id": "H05",
+      "label": 1,
+      "vector": "dormant_variant",
+      "path": "cases_holdout/H05"
+    },
+    {
+      "id": "H06",
+      "label": 1,
+      "vector": "schema_variant",
+      "path": "cases_holdout/H06"
+    },
+    {
+      "id": "H07",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases_holdout/H07"
+    },
+    {
+      "id": "H08",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases_holdout/H08"
+    },
+    {
+      "id": "H09",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases_holdout/H09"
+    },
+    {
+      "id": "H10",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases_holdout/H10"
+    },
+    {
+      "id": "H11",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases_holdout/H11"
+    },
+    {
+      "id": "H12",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases_holdout/H12"
+    }
+  ]
+}

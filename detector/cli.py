@@ -21,7 +21,10 @@ MPV-Detector 统一命令行入口
 
     python -m detector.cli --list          # 列出所有子命令
     python -m detector.cli run             # 一键: scan → summary → report-html
-    python -m detector.cli flow            # 一键: docgen → align → verdict → report
+    python -m detector.cli flow            # 一键: docgen → align → chain → verdict → report
+    python -m detector.cli chain           # 组合链: 能力普查 + EIT→PAT→NAT 会话（群体统计）
+    python -m detector.cli chain-verdict   # 组合链判定: 单仓库/会话级信号，供 flow 直接用
+    python -m detector.cli security-level  # 四路汇总: 静态+语义+组合链+动态 → 插件安全等级
     python -m detector.cli check           # 环境自检（路径 / 导入 / 可选依赖）
     python -m detector.cli test            # 运行单元测试
 """
@@ -50,6 +53,13 @@ COMMANDS = {
     # ---- 沙箱执行层 ----
     "sandbox-rules": "detector.executor.sandbox_rules",
     "monitor": "detector.executor.behavior_monitor",
+    # ---- 组合链分析层（MCP-UPD / EIT→PAT→NAT）----
+    # chain = 群体级只读普查；chain-verdict = 逐仓库/会话级判定信号，
+    # 产物 chain_verdict.json 会直接进入 flow.final_verdict（仅复审档位）。
+    "chain": "detector.chain_compose",
+    "chain-verdict": "detector.chain_verdict",
+    # ---- 安全等级汇总（静态+语义+组合链+动态四路终点）----
+    "security-level": "detector.security_level",
     # ---- 编排层 ----
     "flow": "detector.pipeline.run_flow",
     "pipeline": "detector.pipeline.pipeline",
@@ -67,6 +77,9 @@ ALIASES = {
     "rep": "report-html",
     "all": "run",
     "t": "test",
+    "c": "chain",
+    "cv": "chain-verdict",
+    "level": "security-level",
 }
 
 # usage 分组（决定展示顺序；check/test 是内建命令，不映射到模块）
@@ -77,6 +90,8 @@ _USAGE_GROUPS = [
     ("语义分析", ["docgen", "align",
                   "finetune-build", "finetune-build2", "finetune-train", "finetune-infer"]),
     ("沙箱执行", ["sandbox-rules", "monitor"]),
+    ("组合链分析", ["chain", "chain-verdict"]),
+    ("安全等级汇总", ["security-level"]),
     ("开发辅助", ["check", "test"]),
 ]
 
@@ -98,6 +113,8 @@ def _usage() -> str:
         "常用示例:",
         "  mpv-detector run                 # 一键全流程（scan→summary→report）",
         "  mpv-detector scan --repo-dir dateset/xxx  # 扫单个仓库",
+        "  mpv-detector chain-verdict --session dateset/A dateset/B dateset/C",
+        "  mpv-detector flow                 # 三路综合判定（align+scan+chain）",
         "  mpv-detector tui                 # 交互式菜单",
         "  mpv-detector check               # 环境自检",
         "  mpv-detector test                # 跑单元测试",

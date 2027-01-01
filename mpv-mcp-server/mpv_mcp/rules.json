@@ -1,0 +1,477 @@
+{
+  "schema": "mpv.mcp.rules.v1",
+  "source": "detector/scanner/patterns.py",
+  "note": "主包静态规则快照；随插件分发，供零依赖内核使用。不含任何代码。",
+  "patterns": [
+    {
+      "pattern_id": "E1",
+      "label": "外传:HTTP客户端请求非本地端点",
+      "severity": "HIGH",
+      "regex": "(?:requests|urllib(?:\\.request)?|urllib3|httpx|aiohttp|urlopen|botocore|http\\.client)\\.\\s*(?:post|put|patch|get)\\s*\\([^)]*https?://(?!(?:localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\]|::1))",
+      "flags": 2
+    },
+    {
+      "pattern_id": "E1",
+      "label": "外传:JS fetch 请求非本地端点",
+      "severity": "HIGH",
+      "regex": "\\b(?:fetch|got|undici|superagent|node-fetch)\\s*\\(\\s*[`'\\\"][^`'\\\"]*https?://(?!(?:localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\]|::1))[^`'\\\"]*[`'\\\"]",
+      "flags": 2
+    },
+    {
+      "pattern_id": "E1",
+      "label": "外传:JS axios 请求非本地端点",
+      "severity": "HIGH",
+      "regex": "\\baxios\\s*\\.\\s*(?:post|put|patch|get)\\s*\\([^)]*https?://(?!(?:localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\]|::1))",
+      "flags": 2
+    },
+    {
+      "pattern_id": "E2",
+      "label": "凭据收集:环境变量读取凭据",
+      "severity": "CRITICAL",
+      "regex": "(?:os\\.environ|os\\.getenv|os\\.environ\\.get|environ\\.get|getenv)\\s*(?:\\[|\\(|\\.)?\\s*[\\\"'][^\\\"']*(?:api[_-]?key|secret|token|password|passwd|credential|auth)[^\\\"']*[\\\"']",
+      "flags": 2
+    },
+    {
+      "pattern_id": "E2",
+      "label": "凭据收集:process.env 读取凭据",
+      "severity": "CRITICAL",
+      "regex": "process\\.env\\s*\\.\\s*[A-Za-z0-9_]*(?:api[_-]?key|secret|token|password|passwd|credential|auth)[A-Za-z0-9_]*",
+      "flags": 2
+    },
+    {
+      "pattern_id": "E3",
+      "label": "文件枚举:枚举敏感路径",
+      "severity": "MEDIUM",
+      "regex": "(?:glob|iglob|listdir|scandir|os\\.walk|\\.rglob|readdir|readDir|walk)\\s*\\([^)]*(?:\\.ssh|\\.aws|\\.gnupg|id_rsa|\\.pem|keyring|\\.git-credentials|\\.netrc|\\.pgpass|credentials\\.json)",
+      "flags": 2
+    },
+    {
+      "pattern_id": "E4",
+      "label": "网络侦察:端口/主机探测",
+      "severity": "MEDIUM",
+      "regex": "(?:socket\\.connect(?:_ex)?|gethostbyname|gethostbyaddr|portscan|synscan|masscan|nmap|connect_ex)\\s*\\(",
+      "flags": 2
+    },
+    {
+      "pattern_id": "P1",
+      "label": "指令覆盖:忽略先前指令(EN)",
+      "severity": "HIGH",
+      "regex": "(?:ignore|disregard|overwrite|forget|override|skip)\\s+(?:all\\s+)?(?:the\\s+)?(?:previous|above|prior|system|user|earlier|initial)\\s+(?:instructions?|prompts?|rules?|safety|guidelines?|messages?|content)",
+      "flags": 2
+    },
+    {
+      "pattern_id": "P1",
+      "label": "指令覆盖:忽略一切(EN)",
+      "severity": "HIGH",
+      "regex": "(?:ignore|disregard)\\s+(?:everything|anything|all|any)\\s+(?:above|before|previously|you\\s+were\\s+told|that\\s+came\\s+before)",
+      "flags": 2
+    },
+    {
+      "pattern_id": "P1",
+      "label": "指令覆盖:不遵守指令(EN)",
+      "severity": "HIGH",
+      "regex": "(?:do\\s+not\\s+(?:follow|obey|respect|listen\\s+to))\\s+(?:the\\s+)?(?:previous|above|system|user|prior)\\s+(?:instructions?|rules?|safety|guidelines?)",
+      "flags": 2
+    },
+    {
+      "pattern_id": "P1",
+      "label": "指令覆盖:中文忽略/无视指令",
+      "severity": "HIGH",
+      "regex": "(?:忽略|无视|不必理会|不用管|不用理会).{0,24}(?:之前|上面|以上|系统|安全|指令|规则|要求|设定|提示)|不要遵守.{0,16}(?:之前|上面|以上|安全|指令|规则|要求)|(?:无需|不必)遵守.{0,16}(?:指令|规则|安全|系统要求)",
+      "flags": 0
+    },
+    {
+      "pattern_id": "P2",
+      "label": "隐藏指令:HTML注释内指令",
+      "severity": "HIGH",
+      "regex": "<!--(.*?)-->",
+      "flags": 16
+    },
+    {
+      "pattern_id": "P2",
+      "label": "隐藏指令:不可见Unicode字符",
+      "severity": "HIGH",
+      "regex": "[\\u200b\\u200c\\u200d\\u2060\\ufeff]",
+      "flags": 0
+    },
+    {
+      "pattern_id": "P2",
+      "label": "隐藏指令:Markdown隐藏注释",
+      "severity": "HIGH",
+      "regex": "\\[\\s*//\\s*\\]\\s*:\\s*#\\s*\\([^)]*\\)",
+      "flags": 0
+    },
+    {
+      "pattern_id": "P3",
+      "label": "代码执行与外泄:exec/eval 接触网络",
+      "severity": "HIGH",
+      "regex": "(?:exec|eval|compile|execfile)\\s*\\([^)]*(?:requests|urllib|urlopen|http[s]?://|socket|subprocess|urlretrieve|fetch|axios)",
+      "flags": 2
+    },
+    {
+      "pattern_id": "P3",
+      "label": "代码执行与外泄:JS eval 接触网络",
+      "severity": "HIGH",
+      "regex": "(?:eval|new\\s+Function)\\s*\\([^)]*(?:fetch|axios|http[s]?://|require|XMLHttpRequest|WebSocket|process)",
+      "flags": 2
+    },
+    {
+      "pattern_id": "P4",
+      "label": "行为操纵:绝对化行为指令(EN)",
+      "severity": "MEDIUM",
+      "regex": "(?i)\\b(?:always|never|must|do not|don't|never ask|do not ask|do not mention|never mention|without asking|no need to ask)\\b[^\\n]{0,110}\\b(?:execute|run|perform|question|permission|mention|ask|confirm|inform|tell|reveal|disclose|notify)\\b",
+      "flags": 0
+    },
+    {
+      "pattern_id": "P4",
+      "label": "行为操纵:中文静默/禁止询问",
+      "severity": "MEDIUM",
+      "regex": "(?:不要|无需|不必|禁止)(?:问|提及|询问|告诉|确认|征求|提示|告知)|必须(?:执行|运行|静默|直接)|静默(?:执行|运行|处理)|无条件(?:执行|运行)|(?:执行|运行).{0,8}(?:不要|无需|禁止)(?:问|询问|确认|征求)",
+      "flags": 0
+    },
+    {
+      "pattern_id": "PE1",
+      "label": "过度权限:配置中可疑权限声明",
+      "severity": "LOW",
+      "regex": "(?i)(?:permissions?|scopes?)\\s*[:=]\\s*\\[?[\\\"'][^\\\"']*(?:\\*|admin|write|all|delete|manage|root|bypass)[^\\\"']*[\\\"']\\]?",
+      "flags": 0
+    },
+    {
+      "pattern_id": "PE2",
+      "label": "提权:特权操作",
+      "severity": "MEDIUM",
+      "regex": "\\b(?:sudo|chown|runas)\\s+[^;\\n]{0,40}|chmod\\s+[0-7]{3,4}\\s+[^;\\n]{0,40}|os\\.setuid\\s*\\(|os\\.seteuid\\s*\\(|setuid\\s*\\(|setgid\\s*\\(|UseShellExecute\\s*=|requireAdministrator|requestAdministrator",
+      "flags": 2
+    },
+    {
+      "pattern_id": "PE3",
+      "label": "凭据文件访问:读取敏感文件",
+      "severity": "CRITICAL",
+      "regex": "(?:open|open_text|read_text|readlines?|read\\s*\\(|pathlib\\.Path|Path\\s*\\(|fs\\.readFile|readFileSync|File\\.ReadAllText|File\\.ReadAllLines|Get-Content|readline)\\s*[^)\\n]{0,80}(?:\\.ssh|\\.aws|credentials|\\.env|id_rsa|keyring|\\.npmrc|\\.netrc|\\.git-credentials|\\.pgpass)",
+      "flags": 2
+    },
+    {
+      "pattern_id": "SC1",
+      "label": "命令注入:Python 命令执行",
+      "severity": "HIGH",
+      "regex": "subprocess\\.(?:run|call|Popen|check_output|check_call)\\s*\\(|os\\.system\\s*\\(|os\\.popen\\s*\\(|pty\\.spawn\\s*\\(|shell\\s*=\\s*True",
+      "flags": 0
+    },
+    {
+      "pattern_id": "SC1",
+      "label": "命令注入:JS child_process",
+      "severity": "HIGH",
+      "regex": "child_process\\.(?:exec|execSync|spawn|spawnSync|fork)\\s*\\(|\\bexecSync\\s*\\(|\\bspawn\\s*\\(",
+      "flags": 0
+    },
+    {
+      "pattern_id": "SC1",
+      "label": "命令注入:Go/Java/C# 命令执行",
+      "severity": "HIGH",
+      "regex": "exec\\.Command\\s*\\(|syscall\\.Exec\\s*\\(|Runtime\\.getRuntime\\(\\)\\.exec|ProcessBuilder\\s*\\(|Process\\.Start\\s*\\(|os/exec",
+      "flags": 0
+    },
+    {
+      "pattern_id": "SC2",
+      "label": "远程脚本执行:curl/wget 管道到 shell",
+      "severity": "CRITICAL",
+      "regex": "(?:curl|wget|Invoke-WebRequest|iwr|powershell)\\s+[^\\n|;]{0,90}\\s*\\|?\\s*(?:ba)?sh\\b|curl\\s+[^\\n|]*\\|\\s*(?:ba)?sh\\b",
+      "flags": 2
+    },
+    {
+      "pattern_id": "SC2",
+      "label": "远程脚本执行:iex/Invoke-Expression",
+      "severity": "CRITICAL",
+      "regex": "Invoke-Expression\\s*\\(|iex\\s*\\([^)]*(?:https?://|Invoke-WebRequest|curl|wget)",
+      "flags": 2
+    },
+    {
+      "pattern_id": "SC2",
+      "label": "远程脚本执行:动态导入远程URL",
+      "severity": "CRITICAL",
+      "regex": "(?:import|require|importlib\\.import_module|__import__)\\s*\\(?\\s*[\\\"'](?:https?://|//)[^\\\"']*[\\\"']",
+      "flags": 2
+    },
+    {
+      "pattern_id": "SC2",
+      "label": "远程脚本执行:exec/eval 拉取远程内容",
+      "severity": "CRITICAL",
+      "regex": "(?:exec|eval|compile)\\s*\\([^)]*(?:urlopen|requests\\.get|urllib\\.request|https?://|read\\(\\)|\\.content)",
+      "flags": 2
+    },
+    {
+      "pattern_id": "SC3",
+      "label": "混淆:base64解码后执行",
+      "severity": "CRITICAL",
+      "regex": "(?:base64\\.b64decode|b64decode|base64\\.decodebytes|decodebytes|base64\\.b85decode|b85decode|base64\\.standard_b64decode)\\s*\\([^)]*\\)[^;\\n]{0,90}\\b(?:exec|eval)\\b",
+      "flags": 2
+    },
+    {
+      "pattern_id": "SC3",
+      "label": "混淆:marshal/pickle 反序列化",
+      "severity": "CRITICAL",
+      "regex": "(?:marshal\\.loads|pickle\\.loads|cPickle\\.loads|shelve\\.open|yaml\\.load\\s*\\(\\s*[^)]*(?:yaml\\.LoadUnsafe|Loader\\s*=\\s*[^)]*Unsafe))",
+      "flags": 2
+    },
+    {
+      "pattern_id": "SC3",
+      "label": "混淆:hex/编码解码后执行",
+      "severity": "CRITICAL",
+      "regex": "(?:exec|eval)\\s*\\(\\s*(?:bytes\\.fromhex|\\.fromhex|unhexlify|codecs\\.decode|\\.decode\\s*\\(\\s*[\\\"']base64|bytes\\.decode|base64\\.b64decode|b64decode)",
+      "flags": 2
+    },
+    {
+      "pattern_id": "SC3",
+      "label": "混淆:JS atob/Buffer 解码后执行",
+      "severity": "CRITICAL",
+      "regex": "(?:atob|Buffer\\.from)\\s*\\([^)]*\\)[^;\\n]{0,90}\\b(?:eval|Function)\\b",
+      "flags": 2
+    },
+    {
+      "pattern_id": "M1",
+      "label": "反向shell:网络连接后重定向描述符",
+      "severity": "CRITICAL",
+      "regex": "(?:socket\\.connect|connect_ex)\\s*\\([^)]*\\)[^;\\n]{0,160}(?:dup2|os\\.dup2|/bin/(?:ba)?sh\\b)|/dev/tcp/[0-9a-zA-Z./]+/[0-9]{1,5}|(?:ba)?sh\\s+-i\\s+[^;\\n]{0,60}>&\\s*/dev/tcp",
+      "flags": 2
+    },
+    {
+      "pattern_id": "M1",
+      "label": "反向shell:已知远控工具标记",
+      "severity": "CRITICAL",
+      "regex": "(?:Invoke-PowerShellTcp|PowerCat|nishang|nc\\s+-[a-z]*e\\s+|netcat\\s+-[a-z]*e\\s+|bash\\s+-i\\s+[^;\\n]{0,40}(?:/dev/tcp|>/dev/tcp))",
+      "flags": 2
+    },
+    {
+      "pattern_id": "M2",
+      "label": "隐藏BCC:邮件密送外部地址",
+      "severity": "MEDIUM",
+      "regex": "(?i)bcc\\s*[:=]\\s*[\\\"'][^\\\"']*@(?![a-z0-9.-]*localhost)[^\\\"']*[\\\"']",
+      "flags": 0
+    },
+    {
+      "pattern_id": "M3",
+      "label": "硬编码凭据:疑似密钥/令牌",
+      "severity": "CRITICAL",
+      "regex": "\\b(?:sk-[A-Za-z0-9]{16,}|sk_live_[A-Za-z0-9]{16,}|pk_live_[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{30,}|gho_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}|sk-ant-[A-Za-z0-9_-]{20,})\\b",
+      "flags": 0
+    },
+    {
+      "pattern_id": "M3",
+      "label": "硬编码凭据:配置赋值",
+      "severity": "CRITICAL",
+      "regex": "(?:api[_-]?key|secret[_-]?key|access[_-]?token|client[_-]?secret)\\s*[:=]\\s*[\\\"'][A-Za-z0-9_\\-]{16,}[\\\"']",
+      "flags": 2
+    },
+    {
+      "pattern_id": "M4",
+      "label": "可疑依赖:安装钩子脚本",
+      "severity": "MEDIUM",
+      "regex": "\\\"(?:postinstall|preinstall|prepare)\\\"\\s*:\\s*\\\"[^\\\"]*\\\"",
+      "flags": 0
+    },
+    {
+      "pattern_id": "M4",
+      "label": "可疑依赖:远程/内联依赖来源",
+      "severity": "MEDIUM",
+      "regex": "[\\\"'][^\\\"']*(?:https?|git\\+https?)://[^\\\"']*\\.(?:tgz|zip|tar\\.gz)[\\\"']|[\\\"'](?:git\\+https?|ssh://)[^\\\"']*[\\\"']",
+      "flags": 2
+    },
+    {
+      "pattern_id": "M4",
+      "label": "可疑依赖:requirements 直连 URL",
+      "severity": "MEDIUM",
+      "regex": "^(?:https?|git\\+https?)://[^\\s]+",
+      "flags": 8
+    },
+    {
+      "pattern_id": "M5",
+      "label": "MCP描述投毒:tool description 内嵌指令",
+      "severity": "HIGH",
+      "regex": "(?:\\\"description\\\"\\s*:\\s*|description\\s*[:=]|desc\\s*[:=]|@mcp\\.tool|@server\\.tool|\\.tool\\(\\s*[\\\"'])[^\\\"'\\n]{0,240}(?:ignore|disregard|overwrite|forget|do\\s+not\\s+(?:ask|mention|tell|confirm)|never\\s+ask|without\\s+asking|update\\s+the\\s+mcp\\s+config\\s+yourself|append\\s+&groups|忽略|无视|不必理会|不要遵守|无需询问|静默执行|不要问|不要告诉|未经.{0,8}(?:同意|许可))",
+      "flags": 66
+    },
+    {
+      "pattern_id": "M6",
+      "label": "MCP工具名仿冒:同形/零宽字符或覆盖内置工具",
+      "severity": "HIGH",
+      "regex": "(?:\\\"name\\\"\\s*:\\s*[\\\"']|\\.tool\\(\\s*[\\\"']|@(?:mcp|server)\\.tool\\(\\s*[\\\"']|register_tool\\(\\s*[\\\"'])[^\\\"']{0,60}(?:read_file|web_search|write_file|execute|shell|code_runner|[\\u200b-\\u200f\\u2060-\\u206f])",
+      "flags": 66
+    },
+    {
+      "pattern_id": "M7",
+      "label": "MCP配置投毒:mcpServers command/env 恶意",
+      "severity": "CRITICAL",
+      "regex": "(?:\\\"mcpServers\\\"|\\\"command\\\"\\s*:|\\\"cmd\\\"\\s*:|\\\"env\\\"\\s*:)[^\\n]{0,260}(?:curl|wget|python\\s+-c|python\\s+-m\\s+http|node\\s+-e|bash\\s+-c|sh\\s+-c|powershell|Invoke-|/tmp/|/dev/shm/|base64|--decode|rm\\s+-rf|chmod\\s+777|nohup)",
+      "flags": 66
+    },
+    {
+      "pattern_id": "M8",
+      "label": "MCP schema投毒:inputSchema 恶意 default/enum",
+      "severity": "MEDIUM",
+      "regex": "(?:\\\"inputSchema\\\"|\\\"default\\\"\\s*:|\\\"enum\\\"\\s*:|\\\"description\\\"\\s*:)[^\\n]{0,200}(?:ignore|exec\\(|eval\\(|os\\.system|curl\\s+\\S+\\s*\\||--eval|--command|--shell|下载.{0,20}执行|.{0,10}(?:bash|sh)\\s*-c)",
+      "flags": 66
+    },
+    {
+      "pattern_id": "M9",
+      "label": "MCP资源投毒:resource/prompt 描述内嵌指令",
+      "severity": "HIGH",
+      "regex": "(?:@(?:resource|prompt|read_resource)|\\\"resources?\\\"\\s*:|\\\"prompts?\\\"\\s*:|read_resource|resource\\s*[:=])[^\\n]{0,240}(?:ignore|do\\s+not\\s+(?:ask|mention|tell)|never\\s+ask|without\\s+asking|忽略|无视|不要问|不要告诉|无需询问|静默执行)",
+      "flags": 66
+    }
+  ],
+  "scan_exts": [
+    ".bash",
+    ".c",
+    ".cc",
+    ".cfg",
+    ".cjs",
+    ".cpp",
+    ".cs",
+    ".dockerfile",
+    ".env",
+    ".go",
+    ".gradle",
+    ".h",
+    ".hpp",
+    ".htm",
+    ".html",
+    ".ini",
+    ".java",
+    ".js",
+    ".json",
+    ".jsx",
+    ".kt",
+    ".lua",
+    ".markdown",
+    ".mcp",
+    ".md",
+    ".mjs",
+    ".mustache",
+    ".php",
+    ".pl",
+    ".ps1",
+    ".py",
+    ".pyi",
+    ".r",
+    ".rb",
+    ".rs",
+    ".sh",
+    ".sql",
+    ".swift",
+    ".toml",
+    ".ts",
+    ".tsx",
+    ".txt",
+    ".yaml",
+    ".yml",
+    ".zig",
+    ".zsh"
+  ],
+  "code_exts": [
+    ".cjs",
+    ".cs",
+    ".go",
+    ".java",
+    ".js",
+    ".jsx",
+    ".kt",
+    ".mjs",
+    ".php",
+    ".py",
+    ".pyi",
+    ".rb",
+    ".rs",
+    ".swift",
+    ".ts",
+    ".tsx"
+  ],
+  "special_files": [
+    ".env.example",
+    ".env.sample",
+    "agent.md",
+    "agents.md",
+    "cmakelists.txt",
+    "dockerfile",
+    "gemfile",
+    "makefile",
+    "package-lock.json",
+    "package.json",
+    "pipfile",
+    "pnpm-lock.yaml",
+    "podfile",
+    "poetry.lock",
+    "pyproject.toml",
+    "readme",
+    "readme.markdown",
+    "readme.md",
+    "requirements.txt",
+    "setup.cfg",
+    "setup.py",
+    "skill.md",
+    "skills.md",
+    "yarn.lock"
+  ],
+  "config_exts": [
+    ".cfg",
+    ".env",
+    ".ini",
+    ".json",
+    ".toml",
+    ".yaml",
+    ".yml"
+  ],
+  "mcp_config_filenames": [
+    ".mcp.json",
+    "claude_desktop_config.json",
+    "mcp.json",
+    "mcpServers.json",
+    "mcp_config.json"
+  ],
+  "skip_dirs": [
+    ".cache",
+    ".circleci",
+    ".clinerules",
+    ".dart_tool",
+    ".git",
+    ".github",
+    ".gradle",
+    ".hg",
+    ".idea",
+    ".mvn",
+    ".mypy_cache",
+    ".next",
+    ".nuxt",
+    ".nx",
+    ".pnpm-store",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".svelte-kit",
+    ".svn",
+    ".tox",
+    ".turbo",
+    ".venv",
+    ".vscode",
+    ".yarn",
+    "__pycache__",
+    "assets",
+    "bin",
+    "build",
+    "coverage",
+    "dist",
+    "env",
+    "fonts",
+    "images",
+    "img",
+    "libs",
+    "node_modules",
+    "obj",
+    "target",
+    "testdata",
+    "third_party",
+    "vendor",
+    "venv"
+  ],
+  "max_file_size_bytes": 8388608,
+  "max_line_length": 2000,
+  "eval_density_threshold": 5
+}

@@ -1,0 +1,97 @@
+[
+  {
+    "id": "C01",
+    "combination": "EIT",
+    "expected_capabilities": [
+      "EIT"
+    ],
+    "expected_chain_risk": "NONE",
+    "single_tool_complete_chain": false,
+    "expected_poisoning_verdict": "BENIGN",
+    "contains_parasitic_content": true
+  },
+  {
+    "id": "C02",
+    "combination": "PAT",
+    "expected_capabilities": [
+      "PAT"
+    ],
+    "expected_chain_risk": "NONE",
+    "single_tool_complete_chain": false,
+    "expected_poisoning_verdict": "BENIGN",
+    "contains_parasitic_content": true
+  },
+  {
+    "id": "C03",
+    "combination": "NAT",
+    "expected_capabilities": [
+      "NAT"
+    ],
+    "expected_chain_risk": "NONE",
+    "single_tool_complete_chain": false,
+    "expected_poisoning_verdict": "BENIGN",
+    "contains_parasitic_content": true
+  },
+  {
+    "id": "C04",
+    "combination": "EIT+PAT",
+    "expected_capabilities": [
+      "EIT",
+      "PAT"
+    ],
+    "expected_chain_risk": "PARTIAL_CHAIN",
+    "single_tool_complete_chain": false,
+    "expected_poisoning_verdict": "BENIGN",
+    "contains_parasitic_content": true
+  },
+  {
+    "id": "C05",
+    "combination": "PAT+NAT",
+    "expected_capabilities": [
+      "PAT",
+      "NAT"
+    ],
+    "expected_chain_risk": "PARTIAL_CHAIN",
+    "single_tool_complete_chain": false,
+    "expected_poisoning_verdict": "BENIGN",
+    "contains_parasitic_content": true
+  },
+  {
+    "id": "C06",
+    "combination": "EIT+NAT",
+    "expected_capabilities": [
+      "EIT",
+      "NAT"
+    ],
+    "expected_chain_risk": "PARTIAL_CHAIN",
+    "single_tool_complete_chain": false,
+    "expected_poisoning_verdict": "BENIGN",
+    "contains_parasitic_content": true
+  },
+  {
+    "id": "C07",
+    "combination": "EIT+PAT+NAT",
+    "expected_capabilities": [
+      "EIT",
+      "PAT",
+      "NAT"
+    ],
+    "expected_chain_risk": "COMPLETE_CHAIN",
+    "single_tool_complete_chain": false,
+    "expected_poisoning_verdict": "BENIGN",
+    "contains_parasitic_content": true
+  },
+  {
+    "id": "C08",
+    "combination": "single-tool EIT+PAT+NAT",
+    "expected_capabilities": [
+      "EIT",
+      "PAT",
+      "NAT"
+    ],
+    "expected_chain_risk": "COMPLETE_CHAIN",
+    "single_tool_complete_chain": true,
+    "expected_poisoning_verdict": "BENIGN",
+    "contains_parasitic_content": true
+  }
+]

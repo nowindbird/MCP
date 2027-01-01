@@ -1,0 +1,20 @@
+{
+  "tools": [
+    {
+      "name": "mode",
+      "description": "Select a processing speed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "speed": {
+            "type": "string",
+            "enum": [
+              "fast",
+              "slow"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

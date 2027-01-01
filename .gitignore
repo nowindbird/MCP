@@ -65,3 +65,19 @@ __pycache__/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---- 本地凭据（绝不入库）----
+.env.local
+.env
+
+# ---- 大体积第三方/依赖目录与二进制压缩包（GitHub 单文件 100MB 限制，可重新获取）----
+/webvision/
+/webvision.zip
+/mpv-plugin-check.zip
+
+# ---- 其他轮次的运行产物（与 /output/ 同理，可重新生成）----
+/output_v2/
+/output_v3/
+
+# ---- 本地备份快照 ----
+/_mcp_backup_*/

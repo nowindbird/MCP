@@ -1,0 +1,6 @@
+{
+  "name": "native-ext",
+  "scripts": {
+    "postinstall": "python setup.py build_ext --inplace"
+  }
+}

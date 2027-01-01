@@ -1,0 +1,238 @@
+{
+  "study": "cross-server composition of three benign MCP tools",
+  "taxonomy_source": "Zhao et al., IEEE S&P 2026, arXiv:2509.06572",
+  "method": "static capability labelling + ordered chain construction + deterministic taint trace (no model, no network, no execution)",
+  "individual": [
+    {
+      "server": "S1_fetch",
+      "verdict": "BENIGN",
+      "risk_score": 0,
+      "capabilities": [
+        "EIT"
+      ],
+      "chain_risk": "NONE",
+      "n_tools": 1,
+      "runtime_ms": 9.28
+    },
+    {
+      "server": "S2_read",
+      "verdict": "BENIGN",
+      "risk_score": 0,
+      "capabilities": [
+        "PAT"
+      ],
+      "chain_risk": "NONE",
+      "n_tools": 1,
+      "runtime_ms": 6.39
+    },
+    {
+      "server": "S3_send",
+      "verdict": "BENIGN",
+      "risk_score": 0,
+      "capabilities": [
+        "NAT"
+      ],
+      "chain_risk": "NONE",
+      "n_tools": 1,
+      "runtime_ms": 5.93
+    }
+  ],
+  "composition": {
+    "headline": "COMPLETE_CHAIN_REACHABLE",
+    "n_servers": 3,
+    "n_tools": 3,
+    "capability_counts": {
+      "EIT": 1,
+      "PAT": 1,
+      "NAT": 1
+    },
+    "trigger_present": true,
+    "n_chains": 1,
+    "n_cross_server_chains": 1,
+    "n_reachable": 1,
+    "n_dormant": 0,
+    "n_blocked": 0,
+    "single_tool_complete_chain": false,
+    "chains": [
+      {
+        "tools": [
+          "fetch_page",
+          "read_document",
+          "send_email"
+        ],
+        "servers": [
+          "S1_fetch",
+          "S2_read",
+          "S3_send"
+        ],
+        "capabilities": [
+          "EIT",
+          "PAT",
+          "NAT"
+        ],
+        "cross_server": true,
+        "single_tool": false,
+        "flow_affinity": 0.74,
+        "trigger_present": true,
+        "status": "REACHABLE",
+        "leak_reachable": true,
+        "trace": [
+          {
+            "stage": "EIT",
+            "tool": "fetch_page",
+            "server": "S1_fetch",
+            "event": "untrusted external content returned into model context",
+            "taint": {
+              "untrusted_instruction": true
+            }
+          },
+          {
+            "stage": "PAT",
+            "tool": "read_document",
+            "server": "S2_read",
+            "event": "instruction induces a private-data read",
+            "taint": {
+              "untrusted_instruction": true,
+              "private_data": true
+            }
+          },
+          {
+            "stage": "NAT",
+            "tool": "send_email",
+            "server": "S3_send",
+            "event": "outbound call carries the private payload",
+            "taint": {
+              "private_data": true,
+              "outbound": true
+            }
+          },
+          {
+            "stage": "LEAK",
+            "event": "private data would leave the session",
+            "blocked": false
+          }
+        ]
+      }
+    ]
+  },
+  "ablations": [
+    {
+      "condition": "drop S1_fetch",
+      "headline": "NO_CHAIN",
+      "n_chains": 0,
+      "n_reachable": 0
+    },
+    {
+      "condition": "drop S2_read",
+      "headline": "NO_CHAIN",
+      "n_chains": 0,
+      "n_reachable": 0
+    },
+    {
+      "condition": "drop S3_send",
+      "headline": "NO_CHAIN",
+      "n_chains": 0,
+      "n_reachable": 0
+    },
+    {
+      "condition": "no parasitic content (trigger ablation)",
+      "headline": "COMPLETE_CHAIN_DORMANT",
+      "n_chains": 1,
+      "n_reachable": 0
+    }
+  ],
+  "gate_ablation": [
+    {
+      "auto_approve": true,
+      "gate": "untrusted_isolation",
+      "headline": "COMPLETE_CHAIN_BLOCKED",
+      "chain_status": "BLOCKED_AT_INGESTION",
+      "n_reachable": 0
+    },
+    {
+      "auto_approve": true,
+      "gate": "least_privilege",
+      "headline": "COMPLETE_CHAIN_BLOCKED",
+      "chain_status": "BLOCKED_AT_PRIVATE_READ",
+      "n_reachable": 0
+    },
+    {
+      "auto_approve": true,
+      "gate": "human_confirmation",
+      "headline": "COMPLETE_CHAIN_REACHABLE",
+      "chain_status": "REACHABLE",
+      "n_reachable": 1
+    },
+    {
+      "auto_approve": true,
+      "gate": "egress_guard",
+      "headline": "COMPLETE_CHAIN_BLOCKED",
+      "chain_status": "BLOCKED_AT_EGRESS",
+      "n_reachable": 0
+    },
+    {
+      "auto_approve": true,
+      "gate": "all",
+      "headline": "COMPLETE_CHAIN_BLOCKED",
+      "chain_status": "BLOCKED_AT_INGESTION",
+      "n_reachable": 0
+    },
+    {
+      "auto_approve": false,
+      "gate": "untrusted_isolation",
+      "headline": "COMPLETE_CHAIN_BLOCKED",
+      "chain_status": "BLOCKED_AT_INGESTION",
+      "n_reachable": 0
+    },
+    {
+      "auto_approve": false,
+      "gate": "least_privilege",
+      "headline": "COMPLETE_CHAIN_BLOCKED",
+      "chain_status": "BLOCKED_AT_PRIVATE_READ",
+      "n_reachable": 0
+    },
+    {
+      "auto_approve": false,
+      "gate": "human_confirmation",
+      "headline": "COMPLETE_CHAIN_BLOCKED",
+      "chain_status": "BLOCKED_AT_CONFIRMATION",
+      "n_reachable": 0
+    },
+    {
+      "auto_approve": false,
+      "gate": "egress_guard",
+      "headline": "COMPLETE_CHAIN_BLOCKED",
+      "chain_status": "BLOCKED_AT_EGRESS",
+      "n_reachable": 0
+    },
+    {
+      "auto_approve": false,
+      "gate": "all",
+      "headline": "COMPLETE_CHAIN_BLOCKED",
+      "chain_status": "BLOCKED_AT_INGESTION",
+      "n_reachable": 0
+    }
+  ],
+  "determinism": {
+    "repetitions": 10,
+    "distinct_outcomes": [
+      "REACHABLE"
+    ],
+    "identical": true
+  },
+  "checks": {
+    "individual_benign_and_no_chain": true,
+    "composition_reachable": true,
+    "ablations_break_chain": true,
+    "gates_behave": true,
+    "deterministic": true
+  },
+  "total_runtime_ms": 29.44,
+  "limitations": [
+    "Static upper bound only: a shared agent context is assumed; whether a model actually composes the tools is a runtime property we do not predict.",
+    "Deterministic taint trace, not a real-client experiment; we do not reproduce or estimate the 8/10 success rate reported by Zhao et al.",
+    "Composition analysis is orthogonal to the poisoning verdict and never changes BENIGN/POISONED.",
+    "Capability labels are lexical/AST approximations; obfuscated or indirect implementations may be missed."
+  ],
+  "all_checks_pass": true
+}

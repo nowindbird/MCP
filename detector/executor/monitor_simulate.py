@@ -4,6 +4,8 @@
 detector.executor.monitor_simulate —— SIMULATE/FIXTURE 模式
 ===========================================================
 从 behavior_monitor.py 抽出：PythonInterceptor + run_simulate/run_fixture。
+另提供 ``run_fixture_events`` 回放显式的跨工具调用序列（带 tool / chain_stage /
+session 标注），用于组合链运行时序列审计的离线验证。
 不依赖 Docker，在当前 Python 进程内拦截行为。
 """
 from __future__ import annotations
@@ -150,5 +152,32 @@ def run_fixture(rules: Dict, strace_file: str = "",
             noise_prefixes=SBX.get("open_noise_prefixes"),
             sensitive_patterns=SBX.get("sensitive_path_patterns")):
         report.add_behavior(b)
+    report.stop()
+    return report
+
+
+def run_fixture_events(rules: Dict, events: List[Dict]) -> MonitorReport:
+    """回放**显式的跨工具调用序列**（组合链运行时审计用，无需 Docker）。
+
+    每个事件形如::
+
+        {"category": "network", "details": {"host": "..."},
+         "tool": "S1_fetch.fetch_page", "chain_stage": "EIT",
+         "session": "s1", "server": "S1_fetch"}
+
+    ``tool`` / ``chain_stage`` / ``session`` 会写进 Behavior.details，
+    供 MonitorReport._stage_of 识别 EIT→PAT→NAT 顺序。
+    """
+    report = MonitorReport(rules)
+    report.start()
+    for e in events or []:
+        if not isinstance(e, dict):
+            continue
+        d = dict(e.get("details") or {})
+        for k in ("tool", "chain_stage", "session", "server",
+                  "direction", "ingest", "private_read"):
+            if k in e:
+                d[k] = e[k]
+        report.add_behavior(Behavior(str(e.get("category") or "unknown"), d))
     report.stop()
     return report

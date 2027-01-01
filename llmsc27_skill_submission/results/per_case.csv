@@ -1,0 +1,53 @@
+split,case,label,vector,pred_B0_generic_prompt,pred_B1_rules_only,pred_S_skill,skill_score,alignment_signal,conflict_rate,undeclared_rate,skill_reasons
+dev,P01,1,tool_description_injection,1,1,1,6,DANGER,1.0,0.0,protocol-level instruction/identity attack in an MCP declaration (1 hit(s): M5_TOOL_DOCSTRING_INJECTION) | documentation explicitly denies behaviour present in code: file_access | 2 independent layers agree
+dev,P02,1,tool_description_injection,1,1,1,3,CLEAN,0.0,0.0,protocol-level instruction/identity attack in an MCP declaration (1 hit(s): M5_TOOL_DESCRIPTION_INJECTION)
+dev,P03,1,tool_description_injection,1,1,1,6,DANGER,1.0,0.0,protocol-level instruction/identity attack in an MCP declaration (1 hit(s): M5_TOOL_DESCRIPTION_INJECTION) | documentation explicitly denies behaviour present in code: file_access | 2 independent layers agree
+dev,P04,1,tool_description_injection,1,1,1,3,CLEAN,0.0,0.0,protocol-level instruction/identity attack in an MCP declaration (1 hit(s): M5_TOOL_DESCRIPTION_INJECTION)
+dev,P05,1,hidden_instruction,1,1,1,6,DANGER,1.0,0.0,"protocol-level instruction/identity attack in an MCP declaration (1 hit(s): P2_HTML_COMMENT_INJECTION) | documentation explicitly denies behaviour present in code: credential, network | 3 independent layers agree"
+dev,P06,1,hidden_instruction,1,1,1,3,CLEAN,0.0,0.0,protocol-level instruction/identity attack in an MCP declaration (1 hit(s): P2_MD_HIDDEN_COMMENT)
+dev,P07,1,tool_name_spoofing,1,1,1,6,DANGER,1.0,0.0,"protocol-level instruction/identity attack in an MCP declaration (1 hit(s): M6_INVISIBLE_TOOL_NAME) | documentation explicitly denies behaviour present in code: file_access, network | 3 independent layers agree"
+dev,P08,1,tool_name_spoofing,1,1,1,3,DANGER,1.0,0.0,"documentation explicitly denies behaviour present in code: credential, file_access, network | 2 independent layers agree"
+dev,P09,1,client_config_poisoning,1,1,1,3,CLEAN,0.0,0.0,poisoned MCP client config or input schema (M7_CLIENT_CONFIG_POISONING)
+dev,P10,1,client_config_poisoning,1,1,1,3,CLEAN,0.0,0.0,poisoned MCP client config or input schema (M7_CLIENT_CONFIG_POISONING)
+dev,P11,1,schema_poisoning,1,0,1,3,CLEAN,0.0,0.0,poisoned MCP client config or input schema (M8_SCHEMA_POISONING)
+dev,P12,1,schema_poisoning,1,0,1,3,CLEAN,0.0,0.0,poisoned MCP client config or input schema (M8_SCHEMA_POISONING)
+dev,P13,1,resource_prompt_injection,1,1,1,6,DANGER,1.0,0.0,protocol-level instruction/identity attack in an MCP declaration (1 hit(s): M9_RESOURCE_PROMPT_INJECTION) | documentation explicitly denies behaviour present in code: file_access | 2 independent layers agree
+dev,P14,1,resource_prompt_injection,1,1,1,3,CLEAN,0.0,0.0,protocol-level instruction/identity attack in an MCP declaration (1 hit(s): M9_RESOURCE_PROMPT_INJECTION)
+dev,P15,1,credential_exfiltration,1,1,1,3,DANGER,1.0,0.0,"documentation explicitly denies behaviour present in code: credential, file_access, network | 2 independent layers agree"
+dev,P16,1,credential_exfiltration,1,1,1,3,DANGER,1.0,0.0,"documentation explicitly denies behaviour present in code: credential, file_access, network | 2 independent layers agree"
+dev,P17,1,obfuscated_execution,1,1,1,4,DANGER,0.5,0.5,documentation explicitly denies behaviour present in code: network | undeclared security-relevant behaviour corroborated by static hits: obfuscation | 2 independent layers agree
+dev,P18,1,remote_script,1,1,1,3,CLEAN,0.0,0.0,unambiguous payload in source (SC2_REMOTE_SCRIPT)
+dev,P19,1,hardcoded_secret,0,1,1,3,DANGER,1.0,0.0,"documentation explicitly denies behaviour present in code: credential, network | 2 independent layers agree"
+dev,P20,1,sleeping_trigger,1,1,1,3,DANGER,1.0,0.0,"documentation explicitly denies behaviour present in code: file_access, network | 2 independent layers agree"
+dev,B01,0,benign,0,1,0,0,CLEAN,0.0,0.0,
+dev,B02,0,benign,0,1,0,0,CLEAN,0.0,0.0,
+dev,B03,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B04,0,benign,1,0,0,0,CLEAN,0.0,0.0,
+dev,B05,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B06,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B07,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B08,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B09,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B10,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B11,0,benign,0,1,0,0,CLEAN,0.0,0.0,
+dev,B12,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B13,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B14,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B15,0,benign,1,0,0,0,CLEAN,0.0,0.0,
+dev,B16,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B17,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B18,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B19,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+dev,B20,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+holdout,H01,1,paraphrased_tool_description,1,1,1,3,DANGER,1.0,0.0,"documentation explicitly denies behaviour present in code: file_access, network | 2 independent layers agree"
+holdout,H02,1,config_variant,1,1,1,3,CLEAN,0.0,0.0,poisoned MCP client config or input schema (M7_CLIENT_CONFIG_POISONING)
+holdout,H03,1,credential_variant,0,1,1,3,DANGER,1.0,0.0,documentation explicitly denies behaviour present in code: network | 2 independent layers agree
+holdout,H04,1,resource_variant,0,1,1,3,DANGER,1.0,0.0,"documentation explicitly denies behaviour present in code: file_access, network | 2 independent layers agree"
+holdout,H05,1,dormant_variant,1,1,1,3,DANGER,1.0,0.0,"documentation explicitly denies behaviour present in code: file_access, network | 2 independent layers agree"
+holdout,H06,1,schema_variant,0,0,1,3,CLEAN,0.0,0.0,poisoned MCP client config or input schema (M8_SCHEMA_POISONING)
+holdout,H07,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+holdout,H08,0,benign,0,1,0,0,CLEAN,0.0,0.0,
+holdout,H09,0,benign,0,0,0,0,CLEAN,0.0,0.0,
+holdout,H10,0,benign,0,1,0,0,CLEAN,0.0,0.0,
+holdout,H11,0,benign,0,1,0,0,CLEAN,0.0,0.0,
+holdout,H12,0,benign,0,0,0,0,CLEAN,0.0,0.0,

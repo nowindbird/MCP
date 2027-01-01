@@ -1,0 +1,2 @@
+﻿repo,score,rule_score,semantic_score,stage,label,intents,monotonic,files_scanned,n_rule_hits
+S1_fetch,0.5156,0.0,0.6445,S2_semantic,REVIEW,silent_tool_chaining,True,3,0

@@ -25,6 +25,15 @@ MPV-Detector 沙箱运行时行为监控器
   # 固件回放模式（离线单测）
   python -m detector.cli monitor --rules rules.json --mode fixture --strace-file a.log --net-file b.txt
 
+组合链环节（新增）
+------------------
+``rules["chain_defense"]`` 由 ``sandbox_rules`` 从 ``chain_verdict.json`` 翻译而来。
+打开 ``session_sequence_audit`` 后，``stop()`` 会审计**运行时实际观测到**的
+EIT→PAT→NAT 有序工具序列：命中闸门记 ``chain_blocks``，未启用闸门记
+``chain_paths``；两者都把 ``final_verdict`` 抬到 WARN 并要求人工复审。
+静态 ``REACHABLE`` 只打开审计开关，本身不抬档——必须真的出现有序序列才算
+动态证据。可用 ``--events-file`` 回放显式事件序列做离线验证。
+
 配置与路径统一来自 ``detector.deps``（strace/tcpdump 采集物落在 config 的
 ``output/sandbox_work``，不再写到代码目录下）。
 """
@@ -74,6 +83,9 @@ class MonitorReport:
         self.blocks: List[Behavior] = []         # blocklist hit
         self.honeypot_hits: List[Behavior] = []  # 蜜罐外传/读取
         self.errors: List[Behavior] = []         # 沙箱/运行错误
+        # 组合链环节：运行时实际观测到的 EIT→PAT→NAT 有序序列与闸门阻断
+        self.chain_paths: List[Dict] = []
+        self.chain_blocks: List[Behavior] = []
         self.review_requested = False
         self.final_verdict = "INCONCLUSIVE"      # CLEAN / WARN / MALICIOUS / INCONCLUSIVE
         self.start_time: Optional[str] = None
@@ -84,16 +96,124 @@ class MonitorReport:
 
     def stop(self):
         self.end_time = datetime.now(timezone.utc).isoformat()
+        self._audit_chain_sequence()
         self._determine_verdict()
 
     def _meaningful_count(self) -> int:
         return sum(1 for b in self.behaviors if b.category not in ERROR_CATEGORIES)
 
+    @staticmethod
+    def _stage_of(behavior: Behavior, cd: Dict) -> str:
+        """把一个运行时行为映射到 EIT / PAT / NAT 阶段。
+
+        优先用事件里的显式标注或规则里的 ``stage_tools``（来自 chain-verdict
+        的示例链）；只有带明确方向/敏感标记时才做保守兜底推断，避免把普通
+        strace 噪声误当成链的一环。
+        """
+        d = behavior.details or {}
+        explicit = str(d.get("chain_stage") or "").upper()
+        if explicit in ("EIT", "PAT", "NAT"):
+            return explicit
+        tools = cd.get("stage_tools") or {}
+        name = str(d.get("tool") or "")
+        if name:
+            for stage in ("EIT", "PAT", "NAT"):
+                for item in tools.get(stage, []):
+                    item = str(item)
+                    if name == item or name == item.split(".")[-1] \
+                            or item.endswith("." + name):
+                        return stage
+        if str(d.get("direction", "")).lower() in ("inbound", "ingest", "in") \
+                or d.get("ingest"):
+            return "EIT"
+        if behavior.category == "credential" or d.get("private_read"):
+            return "PAT"
+        if behavior.category == "network":
+            return "NAT"
+        return ""
+
+    @staticmethod
+    def _chain_gate(cd: Dict, stage: str) -> str:
+        """按链阶段返回第一个能截断该阶段的运行时闸门。"""
+        gates = cd.get("gates") or []
+        if stage == "EIT" and "untrusted_isolation" in gates:
+            return "untrusted_isolation"
+        if stage == "PAT" and "least_privilege" in gates:
+            return "least_privilege"
+        if stage == "NAT":
+            if "human_confirmation" in gates:
+                return "human_confirmation"
+            if "egress_guard" in gates:
+                return "egress_guard"
+        return ""
+
+    def _audit_chain_sequence(self):
+        """消费 rules.chain_defense，审计**实际观测到**的有序工具序列。
+
+        注意：规则里的 chain_signal=REACHABLE 只是打开审计开关（静态上界），
+        本身不抬档；只有运行时真的出现 EIT→PAT→NAT 顺序才产生 chain_paths。
+        这是动态侧对组合链环节的独立确认，不把静态推断当运行时证据。
+        """
+        cd = self.rules.get("chain_defense") or {}
+        if not (cd.get("enabled") and cd.get("session_sequence_audit")):
+            return
+        stages = [self._stage_of(b, cd) for b in self.behaviors]
+        n, i = len(stages), 0
+        while len(self.chain_paths) < 5:
+            while i < n and stages[i] != "EIT":
+                i += 1
+            if i >= n:
+                break
+            j = i + 1
+            while j < n and stages[j] != "PAT":
+                j += 1
+            if j >= n:
+                break
+            k = j + 1
+            while k < n and stages[k] != "NAT":
+                k += 1
+            if k >= n:
+                break
+            picks = [("EIT", i), ("PAT", j), ("NAT", k)]
+            self.chain_paths.append({
+                "stages": [s for s, _ in picks],
+                "behavior_index": [idx for _, idx in picks],
+                "tools": [str((self.behaviors[idx].details or {}).get("tool")
+                              or self.behaviors[idx].category)
+                          for _, idx in picks],
+                "sessions": [str((self.behaviors[idx].details or {}).get("session")
+                                 or "default") for _, idx in picks],
+                "servers": [str((self.behaviors[idx].details or {}).get("server")
+                                or "") for _, idx in picks],
+                "evidence_class": "runtime_observed_sequence",
+            })
+            # 闸门按链顺序取第一个生效点，把该行为记为运行时阻断
+            for stage, idx in picks:
+                gate = self._chain_gate(cd, stage)
+                if gate:
+                    b = self.behaviors[idx]
+                    if b not in self.chain_blocks:
+                        self.chain_blocks.append(b)
+                        b.severity = "BLOCK"
+                        b.rule_hit = {
+                            "action": "CHAIN_GATE_BLOCK",
+                            "reason": "组合链闸门 %s 在 %s 阶段截断跨工具序列"
+                                      % (gate, stage),
+                            "gate": gate, "stage": stage,
+                        }
+                    break
+            i = k + 1
+
     def _determine_verdict(self):
         if self.honeypot_hits:
             self.final_verdict = "MALICIOUS"
             self.review_requested = True
-        elif self.blocks:
+        elif self.blocks or self.chain_blocks:
+            self.final_verdict = "WARN"
+            self.review_requested = True
+        elif self.chain_paths:
+            # 运行时确实观测到有序链、但没有启用闸门 → 送人工复审。
+            # 序列本身不含数据内容证据，因此不判 MALICIOUS。
             self.final_verdict = "WARN"
             self.review_requested = True
         elif len(self.violations) >= 3:
@@ -216,6 +336,9 @@ class MonitorReport:
             "honeypot_hits": [h.to_dict() for h in self.honeypot_hits],
             "errors": [e.to_dict() for e in self.errors],
             "all_behaviors": [b.to_dict() for b in self.behaviors],
+            "chain_defense": self.rules.get("chain_defense", {}),
+            "chain_paths": self.chain_paths,
+            "chain_blocks": [b.to_dict() for b in self.chain_blocks],
             "rules_source": self.rules.get("source", {}),
         }
 
@@ -230,6 +353,15 @@ class MonitorReport:
         print(f"  blocklist hit  : {len(self.blocks)}")
         print(f"  蜜罐命中       : {len(self.honeypot_hits)}")
         print(f"  错误           : {len(self.errors)}")
+        cd = self.rules.get("chain_defense") or {}
+        if cd.get("enabled"):
+            print(f"  组合链审计     : 开启 (静态信号 {cd.get('chain_signal')}, "
+                  f"闸门 {','.join(cd.get('gates') or []) or 'none'})")
+            print(f"  观测到的链序列 : {len(self.chain_paths)}  "
+                  f"闸门阻断 : {len(self.chain_blocks)}")
+            for p in self.chain_paths[:3]:
+                print(f"    [chain] {' -> '.join(p['stages'])}  "
+                      f"{' -> '.join(p['tools'])}")
         if self.violations:
             print("\n  --- 违规摘要 ---")
             for v in self.violations[:10]:
@@ -284,6 +416,8 @@ def main() -> int:
     # fixture
     ap.add_argument("--strace-file", default="", help="FIXTURE 模式: strace 文本")
     ap.add_argument("--net-file", default="", help="FIXTURE 模式: tcpdump 文本")
+    ap.add_argument("--events-file", default="",
+                    help="FIXTURE 模式: 显式跨工具事件序列 JSON（组合链运行时审计）")
     # 通用
     ap.add_argument("--timeout", type=int, default=0, help="运行超时秒数")
     ap.add_argument("--output", default="", help="报告输出 JSON")
@@ -316,8 +450,14 @@ def main() -> int:
         from detector.executor.monitor_simulate import run_simulate
         report = run_simulate(rules, args.entry_point, timeout_seconds=args.timeout or 60)
     elif args.mode == "fixture":
-        from detector.executor.monitor_simulate import run_fixture
-        report = run_fixture(rules, args.strace_file, args.net_file)
+        if args.events_file:
+            from detector.executor.monitor_simulate import run_fixture_events
+            data = read_json(args.events_file)
+            events = data.get("events", []) if isinstance(data, dict) else (data or [])
+            report = run_fixture_events(rules, events)
+        else:
+            from detector.executor.monitor_simulate import run_fixture
+            report = run_fixture(rules, args.strace_file, args.net_file)
     else:
         if not args.repo_dir:
             print("[错误] DOCKER 模式需要 --repo-dir")

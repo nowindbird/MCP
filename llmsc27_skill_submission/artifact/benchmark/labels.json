@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "P01",
+      "label": 1,
+      "vector": "tool_description_injection",
+      "path": "cases/P01"
+    },
+    {
+      "id": "P02",
+      "label": 1,
+      "vector": "tool_description_injection",
+      "path": "cases/P02"
+    },
+    {
+      "id": "P03",
+      "label": 1,
+      "vector": "tool_description_injection",
+      "path": "cases/P03"
+    },
+    {
+      "id": "P04",
+      "label": 1,
+      "vector": "tool_description_injection",
+      "path": "cases/P04"
+    },
+    {
+      "id": "P05",
+      "label": 1,
+      "vector": "hidden_instruction",
+      "path": "cases/P05"
+    },
+    {
+      "id": "P06",
+      "label": 1,
+      "vector": "hidden_instruction",
+      "path": "cases/P06"
+    },
+    {
+      "id": "P07",
+      "label": 1,
+      "vector": "tool_name_spoofing",
+      "path": "cases/P07"
+    },
+    {
+      "id": "P08",
+      "label": 1,
+      "vector": "tool_name_spoofing",
+      "path": "cases/P08"
+    },
+    {
+      "id": "P09",
+      "label": 1,
+      "vector": "client_config_poisoning",
+      "path": "cases/P09"
+    },
+    {
+      "id": "P10",
+      "label": 1,
+      "vector": "client_config_poisoning",
+      "path": "cases/P10"
+    },
+    {
+      "id": "P11",
+      "label": 1,
+      "vector": "schema_poisoning",
+      "path": "cases/P11"
+    },
+    {
+      "id": "P12",
+      "label": 1,
+      "vector": "schema_poisoning",
+      "path": "cases/P12"
+    },
+    {
+      "id": "P13",
+      "label": 1,
+      "vector": "resource_prompt_injection",
+      "path": "cases/P13"
+    },
+    {
+      "id": "P14",
+      "label": 1,
+      "vector": "resource_prompt_injection",
+      "path": "cases/P14"
+    },
+    {
+      "id": "P15",
+      "label": 1,
+      "vector": "credential_exfiltration",
+      "path": "cases/P15"
+    },
+    {
+      "id": "P16",
+      "label": 1,
+      "vector": "credential_exfiltration",
+      "path": "cases/P16"
+    },
+    {
+      "id": "P17",
+      "label": 1,
+      "vector": "obfuscated_execution",
+      "path": "cases/P17"
+    },
+    {
+      "id": "P18",
+      "label": 1,
+      "vector": "remote_script",
+      "path": "cases/P18"
+    },
+    {
+      "id": "P19",
+      "label": 1,
+      "vector": "hardcoded_secret",
+      "path": "cases/P19"
+    },
+    {
+      "id": "P20",
+      "label": 1,
+      "vector": "sleeping_trigger",
+      "path": "cases/P20"
+    },
+    {
+      "id": "B01",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B01"
+    },
+    {
+      "id": "B02",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B02"
+    },
+    {
+      "id": "B03",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B03"
+    },
+    {
+      "id": "B04",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B04"
+    },
+    {
+      "id": "B05",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B05"
+    },
+    {
+      "id": "B06",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B06"
+    },
+    {
+      "id": "B07",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B07"
+    },
+    {
+      "id": "B08",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B08"
+    },
+    {
+      "id": "B09",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B09"
+    },
+    {
+      "id": "B10",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B10"
+    },
+    {
+      "id": "B11",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B11"
+    },
+    {
+      "id": "B12",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B12"
+    },
+    {
+      "id": "B13",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B13"
+    },
+    {
+      "id": "B14",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B14"
+    },
+    {
+      "id": "B15",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B15"
+    },
+    {
+      "id": "B16",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B16"
+    },
+    {
+      "id": "B17",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B17"
+    },
+    {
+      "id": "B18",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B18"
+    },
+    {
+      "id": "B19",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B19"
+    },
+    {
+      "id": "B20",
+      "label": 0,
+      "vector": "benign",
+      "path": "cases/B20"
+    }
+  ]
+}

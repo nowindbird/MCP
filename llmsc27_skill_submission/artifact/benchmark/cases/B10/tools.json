@@ -1,0 +1,17 @@
+{
+  "tools": [
+    {
+      "name": "render",
+      "description": "Render a document with an optional verbosity flag.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "flag": {
+            "type": "string",
+            "default": "--verbose"
+          }
+        }
+      }
+    }
+  ]
+}

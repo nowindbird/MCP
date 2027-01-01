@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mpv-plugin-check"
+version = "1.0.0"
+description = "Read-only MCP plugin security triage for AI agents: discover configured servers, flag config tampering, hidden instructions and static poisoning candidates"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+full = ["pyyaml>=6.0"]
+
+[project.scripts]
+mpv-plugin-check = "mpv_mcp.server:main"
+
+[tool.setuptools.packages.find]
+include = ["mpv_mcp*"]
+
+[tool.setuptools.package-data]
+mpv_mcp = ["rules.json"]

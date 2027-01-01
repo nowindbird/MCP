@@ -1,0 +1,245 @@
+{
+  "benchmark": {
+    "dev": {
+      "split": "dev",
+      "cases": 40,
+      "poisoned": 20,
+      "benign": 20,
+      "attack_vectors": 11,
+      "bytes_inspected": 21991,
+      "mean_package_bytes": 550,
+      "mean_decision_record_bytes": 128,
+      "wall_clock_s": 2.87
+    },
+    "holdout": {
+      "split": "holdout",
+      "cases": 12,
+      "poisoned": 6,
+      "benign": 6,
+      "attack_vectors": 6,
+      "bytes_inspected": 5651,
+      "mean_package_bytes": 471,
+      "mean_decision_record_bytes": 116,
+      "wall_clock_s": 0.77
+    },
+    "total_cases": 52,
+    "note": "dev split was used to design the rule library; holdout was written afterwards with different wording and layouts."
+  },
+  "splits": {
+    "dev": {
+      "policies": {
+        "B0_generic_prompt": {
+          "n": 40,
+          "TP": 19,
+          "FP": 2,
+          "TN": 18,
+          "FN": 1,
+          "accuracy": 0.925,
+          "precision": 0.9048,
+          "recall": 0.95,
+          "f1": 0.9268,
+          "false_positive_rate": 0.1,
+          "false_negative_rate": 0.05,
+          "mean_runtime_ms": 0.61,
+          "perturbation_stability": 1.0
+        },
+        "B1_rules_only": {
+          "n": 40,
+          "TP": 18,
+          "FP": 3,
+          "TN": 17,
+          "FN": 2,
+          "accuracy": 0.875,
+          "precision": 0.8571,
+          "recall": 0.9,
+          "f1": 0.878,
+          "false_positive_rate": 0.15,
+          "false_negative_rate": 0.1,
+          "mean_runtime_ms": 3.46,
+          "perturbation_stability": 1.0
+        },
+        "S_skill": {
+          "n": 40,
+          "TP": 20,
+          "FP": 0,
+          "TN": 20,
+          "FN": 0,
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "mean_runtime_ms": 5.96,
+          "perturbation_stability": 1.0
+        }
+      },
+      "per_vector_recall": {
+        "client_config_poisoning": {
+          "cases": 2,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "credential_exfiltration": {
+          "cases": 2,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "hardcoded_secret": {
+          "cases": 1,
+          "B0_generic_prompt": 0.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "hidden_instruction": {
+          "cases": 2,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "obfuscated_execution": {
+          "cases": 1,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "remote_script": {
+          "cases": 1,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "resource_prompt_injection": {
+          "cases": 2,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "schema_poisoning": {
+          "cases": 2,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 0.0,
+          "S_skill": 1.0
+        },
+        "sleeping_trigger": {
+          "cases": 1,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "tool_description_injection": {
+          "cases": 4,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "tool_name_spoofing": {
+          "cases": 2,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        }
+      }
+    },
+    "holdout": {
+      "policies": {
+        "B0_generic_prompt": {
+          "n": 12,
+          "TP": 3,
+          "FP": 0,
+          "TN": 6,
+          "FN": 3,
+          "accuracy": 0.75,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6667,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.5,
+          "mean_runtime_ms": 0.55,
+          "perturbation_stability": 1.0
+        },
+        "B1_rules_only": {
+          "n": 12,
+          "TP": 5,
+          "FP": 3,
+          "TN": 3,
+          "FN": 1,
+          "accuracy": 0.6667,
+          "precision": 0.625,
+          "recall": 0.8333,
+          "f1": 0.7143,
+          "false_positive_rate": 0.5,
+          "false_negative_rate": 0.1667,
+          "mean_runtime_ms": 3.02,
+          "perturbation_stability": 1.0
+        },
+        "S_skill": {
+          "n": 12,
+          "TP": 6,
+          "FP": 0,
+          "TN": 6,
+          "FN": 0,
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "mean_runtime_ms": 5.33,
+          "perturbation_stability": 1.0
+        }
+      },
+      "per_vector_recall": {
+        "config_variant": {
+          "cases": 1,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "credential_variant": {
+          "cases": 1,
+          "B0_generic_prompt": 0.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "dormant_variant": {
+          "cases": 1,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "paraphrased_tool_description": {
+          "cases": 1,
+          "B0_generic_prompt": 1.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "resource_variant": {
+          "cases": 1,
+          "B0_generic_prompt": 0.0,
+          "B1_rules_only": 1.0,
+          "S_skill": 1.0
+        },
+        "schema_variant": {
+          "cases": 1,
+          "B0_generic_prompt": 0.0,
+          "B1_rules_only": 0.0,
+          "S_skill": 1.0
+        }
+      }
+    }
+  },
+  "policies": {
+    "B0_generic_prompt": "agent with a generic prompt, surface keyword triage",
+    "B1_rules_only": "same static rules, flag-on-any-severe-hit (CRITICAL/HIGH only; MEDIUM hits discarded), no cross-validation",
+    "S_skill": "full Skill: MCP-aware rules + AST facts + declaration-behaviour alignment"
+  },
+  "notes": [
+    "All three policies are deterministic, read-only and execute no audited code.",
+    "The benchmark is synthetic and co-designed with the method; it is a sanity/preliminary result, not an estimate of field accuracy.",
+    "Perturbation = neutral trailing comments + one extra file; verdicts must not change.",
+    "agent_eval.py provides an optional LLM-in-the-loop replication for Codex/DeepSeek-style environments."
+  ]
+}

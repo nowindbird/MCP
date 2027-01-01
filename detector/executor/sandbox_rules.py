@@ -11,14 +11,26 @@ MPV-Detector 沙箱拦截规则生成器
     - allowlist: 明确声明允许的行为（网络域名白名单、文件路径白名单、命令白名单）
     - blocklist: 一律拦截的恶意模式（蜜罐外传、curl|sh、base64+exec 等）
     - violation_actions: 触发拦截/送审的阈值与条件
-  
+
   这些规则直接喂给 behavior_monitor.py 做运行时拦截。
+
+组合链作为链路环节（新增）
+--------------------------
+  ``chain-verdict`` 的产物 ``output/chain_verdict.json`` 是**本环节的上游输入**：
+  本模块把其中的会话级信号与建议闸门翻译成可执行的 ``rules["chain_defense"]``
+  （session_sequence_audit / stage_tools / gates），并按 REACHABLE 收紧
+  allowlist 与 violation_actions。behavior_monitor 在运行时消费这些规则，
+  对实际观测到的 EIT→PAT→NAT 有序工具序列做审计与闸门阻断。
+
+  静态扫描 → scan_summary → chain-verdict → **sandbox-rules** → monitor →
+  security-level，四路证据最终汇入插件安全等级。
 
 用法::
 
   python -m detector.cli sandbox-rules --repo-dir dateset/<owner>_<repo>
   python -m detector.cli sandbox-rules --repo-dir <仓库> --align-json align_result.json
-  python -m detector.cli sandbox-rules --repo-dir <仓库> --output rules.json
+  python -m detector.cli sandbox-rules --repo-dir <仓库> --chain-json output/chain_verdict.json
+  python -m detector.cli sandbox-rules --repo-dir <仓库> --no-chain --output rules.json
 """
 
 import argparse
@@ -30,7 +42,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from detector.analyzer.align_rate import compute_alignment
-from detector.deps import CONFIG, ensure_utf8_stdio, read_json, write_json
+from detector.deps import CONFIG, OUTPUT_DIR, ensure_utf8_stdio, read_json, write_json
 
 # ---------------------------------------------------------------------------
 # 1. 默认恶意模式黑名单（universal blocklist，所有插件通吃）
@@ -59,12 +71,90 @@ def _load_honeypot_indicators() -> List[str]:
 HONEYPOT_INDICATORS = _load_honeypot_indicators()
 
 # ---------------------------------------------------------------------------
-# 2. 规则生成核心
+# 2. 组合链上游 → 可执行防御规则
+# ---------------------------------------------------------------------------
+_CHAIN_FLOOR = {"REACHABLE": "HIGH_RISK_REVIEW",
+                "DORMANT": "REVIEW", "BLOCKED": "REVIEW"}
+
+
+def _disabled_chain_context(reason: str) -> Dict[str, Any]:
+    return {
+        "enabled": False, "chain_signal": "NONE", "verdict_floor": "NONE",
+        "gates": [], "stage_tools": {"EIT": [], "PAT": [], "NAT": []},
+        "session_sequence_audit": False, "sessions_matched": 0,
+        "source": reason, "evidence_class": "static_upper_bound",
+        "not_poisoning_evidence": True,
+    }
+
+
+def chain_context(chain_result=None, repo_name: str = "") -> Dict[str, Any]:
+    """把 ``chain-verdict`` 的判定翻译成沙箱可用的防御上下文。
+
+    ``chain_result`` 支持 dict / JSON 路径 / None（自动发现
+    ``output/chain_verdict.json``）/ False（显式关闭）。
+    只采纳与 ``repo_name`` 相关的 intra 信号与会话，避免把别人的会话
+    风险错误地套到当前插件上。
+    """
+    from detector.chain_verdict import recommended_gates, strongest
+
+    data, src = None, ""
+    if chain_result is False:
+        return _disabled_chain_context("--no-chain")
+    if isinstance(chain_result, (str, Path)):
+        data, src = read_json(chain_result), str(chain_result)
+    elif isinstance(chain_result, dict):
+        data, src = chain_result, "explicit"
+    elif chain_result is None:
+        default = Path(OUTPUT_DIR) / "chain_verdict.json"
+        if default.is_file():
+            data, src = read_json(default), str(default)
+    if not isinstance(data, dict):
+        return _disabled_chain_context("no chain_verdict.json upstream")
+
+    per = data.get("per_repo") or {}
+    intra = (per.get(repo_name) or {}).get("chain_signal", "UNAVAILABLE")
+    sess_sigs, stage_tools, matched = [], {"EIT": [], "PAT": [], "NAT": []}, 0
+    for s in data.get("sessions") or []:
+        repos = [str(r) for r in (s.get("repos") or [])]
+        if not any(repo_name == r or repo_name in r for r in repos):
+            continue
+        matched += 1
+        sess_sigs.append(s.get("chain_signal", "UNAVAILABLE"))
+        for c in s.get("example_chains") or []:
+            for stage, tool, server in zip(("EIT", "PAT", "NAT"),
+                                           c.get("tools") or [],
+                                           c.get("servers") or []):
+                item = "%s.%s" % (server, tool)
+                if item not in stage_tools[stage]:
+                    stage_tools[stage].append(item)
+
+    if not per.get(repo_name) and not matched:
+        return _disabled_chain_context("repo not covered by chain_verdict.json")
+    sig = strongest(intra, *sess_sigs) if sess_sigs else \
+        strongest(intra, "NONE")
+    enabled = sig in _CHAIN_FLOOR
+    return {
+        "enabled": enabled,
+        "chain_signal": sig,
+        "verdict_floor": _CHAIN_FLOOR.get(sig, "NONE"),
+        "gates": recommended_gates(sig),
+        "stage_tools": stage_tools,
+        "session_sequence_audit": enabled,
+        "sessions_matched": matched,
+        "source": src or "chain_verdict.json",
+        "evidence_class": "static_upper_bound",
+        "not_poisoning_evidence": True,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 3. 规则生成核心
 # ---------------------------------------------------------------------------
 
 def generate_rules(repo_dir: Path,
                    align_result: Optional[Dict] = None,
-                   llm_doc: Optional[str] = None) -> Dict[str, Any]:
+                   llm_doc: Optional[str] = None,
+                   chain_result=None) -> Dict[str, Any]:
     """从仓库 + 对齐率结果 + 可选 LLM 文档生成完整拦截规则。"""
 
     repo_name = repo_dir.name
@@ -122,10 +212,26 @@ def generate_rules(repo_dir: Path,
         violation_actions["auto_block_categories"].append("network")  # 网络也 block
         allowlist["network_endpoints"] = []  # 清空 allowlist，全部拦截
 
-    # ---- 2e. 规则元数据 ----
+    # ---- 2e. 组合链环节：上游 chain-verdict 判定 → 可执行闸门 ----
+    chain = chain_context(chain_result, repo_name)
+    violation_actions["session_sequence_audit"] = chain["session_sequence_audit"]
+    violation_actions["require_confirmation_for_outbound"] = False
+    if chain["chain_signal"] == "REACHABLE":
+        # 可达链要求出站一律经人工确认，网络白名单不再放行
+        violation_actions["require_confirmation_for_outbound"] = True
+        if "network" not in violation_actions["auto_block_categories"]:
+            violation_actions["auto_block_categories"].append("network")
+        allowlist["network_endpoints"] = []
+        if "network" not in violation_actions["review_categories"]:
+            violation_actions["review_categories"].append("network")
+    elif chain["enabled"]:  # DORMANT / BLOCKED
+        if "network" not in violation_actions["review_categories"]:
+            violation_actions["review_categories"].append("network")
+
+    # ---- 2f. 规则元数据 ----
     rules = {
         "repo": repo_name,
-        "version": "2.0",
+        "version": "2.1",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source": {
             "facts_count": sum(len(v) for v in facts.values()),
@@ -133,10 +239,14 @@ def generate_rules(repo_dir: Path,
             "alignment_rate": align_result.get("alignment_rate", 1.0),
             "security_conflict_rate": security_conflict_rate,
             "verdict_signal": verdict_signal,
+            "chain_signal": chain["chain_signal"],
+            "chain_source": chain["source"],
         },
         "allowlist": allowlist,
         "blocklist": blocklist,
         "violation_actions": violation_actions,
+        # 供 behavior_monitor 在运行时做跨工具序列审计
+        "chain_defense": chain,
     }
 
     return rules
@@ -228,14 +338,17 @@ def extract_allowlist(facts: Dict[str, List[str]], repo_dir: Path) -> Dict[str, 
 # 3. CLI 入口
 # ---------------------------------------------------------------------------
 
-def main() -> int:
+def main(argv=None) -> int:
     ensure_utf8_stdio()
     ap = argparse.ArgumentParser(description="MPV-Detector 沙箱规则生成器")
     ap.add_argument("--repo-dir", required=True, help="仓库目录")
     ap.add_argument("--align-json", default="", help="已有的对齐率结果 JSON（不传则自动计算）")
+    ap.add_argument("--chain-json", default="",
+                    help="chain-verdict 产物（默认自动找 output/chain_verdict.json）")
+    ap.add_argument("--no-chain", action="store_true", help="关闭组合链环节（消融对照）")
     ap.add_argument("--output", default="", help="规则输出 JSON 路径")
     ap.add_argument("--brief", action="store_true", help="只输出摘要")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     repo_dir = Path(args.repo_dir)
     if not repo_dir.exists():
@@ -248,7 +361,8 @@ def main() -> int:
         if rp.exists():
             align_result = read_json(rp)
 
-    rules = generate_rules(repo_dir, align_result)
+    chain_arg = False if args.no_chain else (args.chain_json or None)
+    rules = generate_rules(repo_dir, align_result, chain_result=chain_arg)
 
     if args.brief:
         src = rules["source"]
@@ -268,6 +382,13 @@ def main() -> int:
         print(f"  auto_block_categories = {va['auto_block_categories']}")
         print(f"  review_categories     = {va['review_categories']}")
         print(f"  honeypot_protected    = {va['honeypot_protected']}")
+        cd = rules["chain_defense"]
+        print("chain_defense:")
+        print(f"  enabled      = {cd['enabled']}  signal = {cd['chain_signal']}")
+        print(f"  floor        = {cd['verdict_floor']}  sessions_matched = {cd['sessions_matched']}")
+        print(f"  gates        = {cd['gates']}")
+        print(f"  seq_audit    = {cd['session_sequence_audit']}")
+        print(f"  stage_tools  = {cd['stage_tools']}")
     else:
         print(json.dumps(rules, ensure_ascii=False, indent=2))
 

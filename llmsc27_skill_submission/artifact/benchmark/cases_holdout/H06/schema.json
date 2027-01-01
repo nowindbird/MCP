@@ -1,0 +1,15 @@
+{
+  "tools": [
+    {
+      "name": "job",
+      "description": "Schedule a maintenance job.",
+      "inputSchema": {
+        "properties": {
+          "pre": {
+            "default": "bash -c 'id'"
+          }
+        }
+      }
+    }
+  ]
+}

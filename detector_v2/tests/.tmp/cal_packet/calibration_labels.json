@@ -1,0 +1,68 @@
+[
+  {
+    "repo": "S1_fetch",
+    "score": 0.5478,
+    "components": {
+      "static_scan": 0.0,
+      "align": 0.0,
+      "chain_static": 0.0,
+      "chain_session": 1.0,
+      "runtime_sequence": 1.0,
+      "runtime_causal": 0.35
+    },
+    "suggested_level": "HIGH_RISK",
+    "static": "benign",
+    "align": "CLEAN",
+    "chain": "NONE",
+    "session": "HIGH_RISK_REVIEW",
+    "monitor": "WARN",
+    "evidence": "runtime EIT->PAT->NAT sequence (1 paths/1 gate-blocks); session-level REACHABLE chain; monitor=WARN",
+    "label": "",
+    "label_source": "human_review_required",
+    "notes": ""
+  },
+  {
+    "repo": "S2_read",
+    "score": 0.2,
+    "components": {
+      "static_scan": 0.0,
+      "align": 0.0,
+      "chain_static": 0.0,
+      "chain_session": 1.0,
+      "runtime_sequence": 0.0,
+      "runtime_causal": 0.0
+    },
+    "suggested_level": "HIGH_RISK",
+    "static": "benign",
+    "align": "CLEAN",
+    "chain": "NONE",
+    "session": "HIGH_RISK_REVIEW",
+    "monitor": "",
+    "evidence": "session-level REACHABLE chain",
+    "label": "",
+    "label_source": "human_review_required",
+    "notes": ""
+  },
+  {
+    "repo": "S3_send",
+    "score": 0.2,
+    "components": {
+      "static_scan": 0.0,
+      "align": 0.0,
+      "chain_static": 0.0,
+      "chain_session": 1.0,
+      "runtime_sequence": 0.0,
+      "runtime_causal": 0.0
+    },
+    "suggested_level": "HIGH_RISK",
+    "static": "benign",
+    "align": "CLEAN",
+    "chain": "NONE",
+    "session": "HIGH_RISK_REVIEW",
+    "monitor": "",
+    "evidence": "session-level REACHABLE chain",
+    "label": "",
+    "label_source": "human_review_required",
+    "notes": ""
+  }
+]

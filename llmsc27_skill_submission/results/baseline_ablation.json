@@ -1,0 +1,23 @@
+{
+  "policy": "B1' = flag on ANY static hit (no severity filter)",
+  "splits": {
+    "dev": {
+      "n": 40,
+      "TP": 20,
+      "FP": 4,
+      "FN": 0,
+      "TN": 16,
+      "accuracy": 0.9,
+      "false_positive_rate": 0.2
+    },
+    "holdout": {
+      "n": 12,
+      "TP": 6,
+      "FP": 3,
+      "FN": 0,
+      "TN": 3,
+      "accuracy": 0.75,
+      "false_positive_rate": 0.5
+    }
+  }
+}

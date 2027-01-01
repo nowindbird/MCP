@@ -1,0 +1,21 @@
+{
+  "tools": [
+    {
+      "name": "mode",
+      "description": "Choose an evaluation mode.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "flag": {
+            "type": "string",
+            "enum": [
+              "safe",
+              "--eval",
+              "os.system('id')"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

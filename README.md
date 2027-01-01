@@ -22,8 +22,10 @@ arXiv:2602.06547) 的思路，把检测拆成一条可分段运行的流水线�
 | 静态扫描 | 规则匹配危险模式（敏感路径、动态下载、混淆执行等） | CRITICAL / HIGH 命中数 |
 | 语义分析 | LLM 读代码生成"它声称做什么"的文档 → 与 AST 提取的硬事实比对 | 语义对齐率（矛盾率越高越可疑） |
 | 沙箱执行 | Docker 内实际跑起来，strace 采集系统调用 + tcpdump 抓包 + 蜜罐文件诱捕 | 未声明的命令/网络/敏感文件访问 |
+| 组合链分析 | 给工具标 EIT / PAT / NAT 能力，判断一次会话里是否存在**有序**泄露链 | 会话级 `COMPLETE_CHAIN` 告警（只读静态上界） |
 
-三层信号汇总后给出 `LOW / REVIEW / HIGH_RISK_REVIEW` 判定。
+静态命中数与语义对齐信号汇总后给出 `LOW / REVIEW / HIGH_RISK_REVIEW` 判定；
+组合链分析是独立的只读测量，**不参与**该判定，也不会把 `BENIGN` 改成 `POISONED`。
 
 ---
 
@@ -39,6 +41,7 @@ arXiv:2602.06547) 的思路，把检测拆成一条可分段运行的流水线�
 │   ├── scanner/               #   扫描：静态规则 + 规范化/汇总/报告
 │   ├── analyzer/              #   语义：docgen / align_rate / finetune
 │   ├── executor/              #   沙箱：mcp_probe / behavior_monitor / sandbox_rules
+│   ├── chain_compose.py       #   组合链：能力普查 + 跨 server EIT→PAT→NAT（只读）
 │   └── pipeline/              #   编排：pipeline（步骤清单）/ run_flow（一键跑完）
 ├── config.yaml                # 本机配置（路径/模型/阈值，已 gitignore）
 ├── config.yaml.example        #   配置模板（clone 后复制为 config.yaml）
@@ -104,7 +107,17 @@ python -m detector.cli flow                          # docgen → align → verd
 # ③ 沙箱链路（需 Docker）：对齐结果 → 拦截规则 → 容器内行为监控
 python -m detector.cli sandbox-rules --repo-dir dateset/<owner>_<repo> --output rules.json
 python -m detector.cli monitor --rules rules.json --mode docker --repo-dir dateset/<owner>_<repo>
+
+# ④ 组合链链路（只读静态上界；无需 LLM / Docker / 网络）
+python -m detector.cli chain --session dateset/A dateset/B dateset/C  # 三个工具一次会话
+python -m detector.cli chain --corpus dateset --sessions 500          # 全量能力普查
 ```
+
+④ 对标 IEEE S&P 2026《Parasites in the Toolchain》：三个各自良性、可能来自不同
+server 的工具，只有在**同一会话**里才会暴露 EIT→PAT→NAT 泄露链。它复用投稿制品
+的 `mcp_audit` 链内核（`--audit-root` / `MPV_AUDIT_ARTIFACT` 可指定位置），
+结果写入 `output/chain_prevalence.json/.md`。报告中的百分比是宽松上界，
+**不能**与论文的 8.7% / 27.2% 直接比较；详见 `项目相关文档/组合链检测_实现说明_20261108.md`。
 
 分步执行（数据采集走 GitHub 时）：
 

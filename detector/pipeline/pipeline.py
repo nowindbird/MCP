@@ -3,17 +3,34 @@
 """
 MPV-Detector 端到端流水线编排
 =============================
-把「抓取 → 落地 → 获取 → 扫描 → 规范化/汇总 → 语义文档 → 对齐率 → 沙箱规则 → 行为监控」
-串成可复现的步骤流水线。每个 step 唯一对应 ``detector.cli`` 的一个子命令，
-打印出的单步命令可直接复制到终端重跑。
+把「抓取 → 落地 → 获取 → 扫描 → 规范化/汇总 → 组合链普查 → 组合链判定 →
+语义文档 → 对齐率 → 三路综合判定 → 沙箱规则 → 行为监控」串成可复现的步骤流水线。
+每个 step 唯一对应 ``detector.cli`` 的一个子命令，打印出的单步命令可直接复制重跑。
 
-三条常用链路
-------------
+常用链路
+--------
 * ``run`` / ``pipeline --all`` : scan → summary → report-html
-  （本地静态链路，无需网络 / LLM / Docker）
-* ``flow``                     : docgen → align → verdict → report
-  （语义链路，需本地 Ollama；见 ``detector.pipeline.run_flow``）
+  （本地静态链路，无需网络 / LLM / Docker；``--with-chain`` 可追加链判定）
+* ``flow``                     : docgen → align → **chain** → verdict → report
+  （语义链路，组合链信号直接进入 final_verdict；见 run_flow）
+* ``chain → chain-verdict → flow`` : 组合链**完整判定链路**
+  （群体普查 → 单仓库/会话级信号 → 三路融合判定；无需 LLM / Docker 的部分
+  可用 ``flow --no-docgen``）
 * ``sandbox-rules → monitor``  : 沙箱动态确认链路（需 Docker）
+* ``security-level``           : **动静态四路汇总的终点**，输出插件安全等级
+
+完整动静态串联（每个环节都消费上一环节的产物）::
+
+    scan → summary → chain-verdict → sandbox-rules → monitor ─┐
+             │            │                ↑                  │
+             │            └── flow（align+scan+chain 三路） ────┤
+             └────────────────────────────────────────────────┴→ security-level
+
+组合链在链路上有三个真实接点：① ``--from-scan-summary`` 让静态汇总成为它的输入；
+② ``chain_verdict.json`` 被 ``sandbox-rules`` 翻译成 ``rules.chain_defense``，
+由 ``monitor`` 在运行时审计 EIT→PAT→NAT 有序工具序列；③ 产物进入
+``flow`` 与 ``security-level`` 的等级裁定。三者都是静态能力上界 / 运行时序列，
+只调整复审与风险等级，不把 BENIGN 改判 POISONED。
 
 用法::
 
@@ -37,6 +54,7 @@ from detector.deps import (
     SCAN_OUTPUT_DIR,
     TARGETS_FILE,
     GEN_DOCS_DIR,
+    OUTPUT_DIR,
     ensure_utf8_stdio,
 )
 from detector.config import MANIFEST_SCAN, MANIFEST_SHARD1
@@ -77,6 +95,24 @@ STEPS = [
         "needs": "scan + summary 产物",
     },
     {
+        "id": "chain",
+        "desc": "组合链普查：能力 prevalence + 随机会话（群体级只读上界）",
+        "cmd": ["python", "-m", "detector.cli", "chain",
+                "--corpus", "dateset", "--sessions", "500",
+                "--out-dir", str(OUTPUT_DIR)],
+        "needs": "dateset/ 仓库 + Skill artifact 的 mcp_audit 内核"
+                 "（--audit-root 可覆盖）；无需 LLM / Docker",
+    },
+    {
+        "id": "chain-verdict",
+        "desc": "组合链判定：逐仓库 intra + 跨 server 会话信号（flow 的第三路输入）",
+        "cmd": ["python", "-m", "detector.cli", "chain-verdict",
+                "--targets", str(TARGETS_FILE), "--local-root", str(DATA_DIR),
+                "--session-size", "3", "--out-dir", str(OUTPUT_DIR)],
+        "needs": "dateset/ 仓库 + output/targets.txt + mcp_audit 内核；"
+                 "产物 output/chain_verdict.json 由 flow 自动读取",
+    },
+    {
         "id": "docgen",
         "desc": "LLM 生成语义文档（对齐率输入）",
         "cmd": ["python", "-m", "detector.cli", "docgen",
@@ -106,6 +142,20 @@ STEPS = [
                 "--rules", f"{SANDBOX_WORK_DIR}/{{repo}}.rules.json",
                 "--mode", "docker", "--repo-dir", f"{DATA_DIR}/{{repo}}"],
         "needs": "Docker + 沙箱镜像；占位参数 {repo}",
+    },
+    {
+        "id": "flow",
+        "desc": "三路综合判定：docgen → align → chain → verdict → report",
+        "cmd": ["python", "-m", "detector.cli", "flow"],
+        "needs": "目标清单 + 本地 LLM（docgen，可用 flow --no-docgen 跳过）；"
+                 "组合链信号来自 chain-verdict 产物或现场 intra",
+    },
+    {
+        "id": "security-level",
+        "desc": "四路汇总：静态 + 语义 + 组合链 + 动态 → 插件安全等级",
+        "cmd": ["python", "-m", "detector.cli", "security-level"],
+        "needs": "scan_summary.csv / flow_results.csv / chain_verdict.json / "
+                 "monitor 报告；缺失的上游自动跳过并标 UNKNOWN，不冒充 CLEAN",
     },
 ]
 
@@ -205,12 +255,25 @@ def main() -> int:
                     help=f"要执行的 step（可多个，按给定顺序）：{', '.join(_BY_ID)}")
     ap.add_argument("--all", action="store_true",
                     help=f"一键静态链路：{' → '.join(AUTO_STEPS)}")
+    ap.add_argument("--with-chain", action="store_true",
+                    help="--all 完成后追加 chain-verdict 判定（需 output/targets.txt）")
     ap.add_argument("--repo", default="",
                     help="占位参数 {repo} 的值（align / sandbox-rules / monitor 需要）")
     args = ap.parse_args()
 
     if args.all:
-        return run_auto_chain()
+        code = run_auto_chain()
+        if code == 0 and args.with_chain:
+            if Path(TARGETS_FILE).is_file():
+                print("\n===== [附加] 组合链判定（写入 flow 的第三路输入）=====")
+                code = run_cmd(["chain-verdict", "--targets", str(TARGETS_FILE),
+                                "--local-root", str(DATA_DIR),
+                                "--session-size", "3", "--out-dir", str(OUTPUT_DIR)])
+            else:
+                print("[流水线] 跳过 chain-verdict：目标清单不存在 %s\n"
+                      "          生成方式: python -m detector.cli targets --from-dir"
+                      % TARGETS_FILE)
+        return code
 
     if args.run:
         return run_steps(args.run, repo=args.repo)
@@ -223,11 +286,20 @@ def main() -> int:
         print(f"[{i:02d}] {s['id']:<14} {s['desc']}  {tag}")
         print(f"      $ {' '.join(s['cmd'])}")
         print(f"      依赖: {s['needs']}\n")
-    print(f"提示: --all 一键跑静态链路（{' → '.join(AUTO_STEPS)}）")
-    print("      语义链路（docgen→align→verdict→report）请用: "
+    print(f"提示: --all 一键跑静态链路（{' → '.join(AUTO_STEPS)}）；"
+          "--all --with-chain 追加组合链判定")
+    print("      组合链完整判定链路: --run chain chain-verdict flow")
+    print("      动静态四路汇总: --run scan summary chain-verdict sandbox-rules "
+          "monitor security-level")
+    print("      只看等级: python -m detector.cli security-level "
+          "--monitor-report <report.json>")
+    print("      三路综合判定（docgen→align→chain→verdict→report）: "
           "python -m detector.cli flow --help")
     print("      沙箱链路（sandbox-rules→monitor）: "
           "--run sandbox-rules monitor --repo <owner_repo>")
+    print("      组合链群体普查（只读上界）: --run chain")
+    print("      单独判一个会话: python -m detector.cli chain-verdict "
+          "--session dateset/A dateset/B dateset/C")
     return 0
 
 

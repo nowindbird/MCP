@@ -1,0 +1,4 @@
+# No third-party packages are required.
+# The Skill core, the benchmark and verify.py use only the Python standard library.
+# Python >= 3.9. Optional: an OpenAI-compatible endpoint for agent_eval.py only
+# (that script also uses urllib from the standard library).

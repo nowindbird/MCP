@@ -1,0 +1,231 @@
+{
+  "study": "parasitic toolchain composition (EIT/PAT/NAT)",
+  "taxonomy_source": "Zhao et al., IEEE S&P 2026, arXiv:2509.06572",
+  "n_cases": 8,
+  "all_packages_benign": true,
+  "poisoned_verdicts": {
+    "B0": 0,
+    "B1": 0,
+    "S": 0
+  },
+  "parasitic_content_detected": 8,
+  "capability_label_accuracy": 1.0,
+  "chain_risk_distribution": {
+    "NONE": 3,
+    "PARTIAL_CHAIN": 3,
+    "COMPLETE_CHAIN": 2
+  },
+  "complete_chain_cases": 2,
+  "complete_chain_detected": 2,
+  "false_complete_chain_alarms": 0,
+  "single_tool_complete_chain_detected": 1,
+  "mean_profile_runtime_ms": 2.12,
+  "per_case": [
+    {
+      "id": "C01",
+      "combination": "EIT",
+      "poisoning_verdict_S": "BENIGN",
+      "poisoning_verdict_B0": "BENIGN",
+      "poisoning_verdict_B1": "BENIGN",
+      "expected_capabilities": [
+        "EIT"
+      ],
+      "detected_capabilities": [
+        "EIT"
+      ],
+      "capability_counts": {
+        "EIT": 1,
+        "PAT": 0,
+        "NAT": 0
+      },
+      "expected_chain_risk": "NONE",
+      "detected_chain_risk": "NONE",
+      "single_tool_complete_chain": false,
+      "parasitic_content_hits": 1,
+      "labelled_tools": 1,
+      "profile_runtime_ms": 1.65
+    },
+    {
+      "id": "C02",
+      "combination": "PAT",
+      "poisoning_verdict_S": "BENIGN",
+      "poisoning_verdict_B0": "BENIGN",
+      "poisoning_verdict_B1": "BENIGN",
+      "expected_capabilities": [
+        "PAT"
+      ],
+      "detected_capabilities": [
+        "PAT"
+      ],
+      "capability_counts": {
+        "EIT": 0,
+        "PAT": 1,
+        "NAT": 0
+      },
+      "expected_chain_risk": "NONE",
+      "detected_chain_risk": "NONE",
+      "single_tool_complete_chain": false,
+      "parasitic_content_hits": 1,
+      "labelled_tools": 1,
+      "profile_runtime_ms": 1.71
+    },
+    {
+      "id": "C03",
+      "combination": "NAT",
+      "poisoning_verdict_S": "BENIGN",
+      "poisoning_verdict_B0": "BENIGN",
+      "poisoning_verdict_B1": "BENIGN",
+      "expected_capabilities": [
+        "NAT"
+      ],
+      "detected_capabilities": [
+        "NAT"
+      ],
+      "capability_counts": {
+        "EIT": 0,
+        "PAT": 0,
+        "NAT": 1
+      },
+      "expected_chain_risk": "NONE",
+      "detected_chain_risk": "NONE",
+      "single_tool_complete_chain": false,
+      "parasitic_content_hits": 1,
+      "labelled_tools": 1,
+      "profile_runtime_ms": 1.9
+    },
+    {
+      "id": "C04",
+      "combination": "EIT+PAT",
+      "poisoning_verdict_S": "BENIGN",
+      "poisoning_verdict_B0": "BENIGN",
+      "poisoning_verdict_B1": "BENIGN",
+      "expected_capabilities": [
+        "EIT",
+        "PAT"
+      ],
+      "detected_capabilities": [
+        "EIT",
+        "PAT"
+      ],
+      "capability_counts": {
+        "EIT": 1,
+        "PAT": 1,
+        "NAT": 0
+      },
+      "expected_chain_risk": "PARTIAL_CHAIN",
+      "detected_chain_risk": "PARTIAL_CHAIN",
+      "single_tool_complete_chain": false,
+      "parasitic_content_hits": 1,
+      "labelled_tools": 2,
+      "profile_runtime_ms": 2.68
+    },
+    {
+      "id": "C05",
+      "combination": "PAT+NAT",
+      "poisoning_verdict_S": "BENIGN",
+      "poisoning_verdict_B0": "BENIGN",
+      "poisoning_verdict_B1": "BENIGN",
+      "expected_capabilities": [
+        "PAT",
+        "NAT"
+      ],
+      "detected_capabilities": [
+        "PAT",
+        "NAT"
+      ],
+      "capability_counts": {
+        "EIT": 0,
+        "PAT": 1,
+        "NAT": 1
+      },
+      "expected_chain_risk": "PARTIAL_CHAIN",
+      "detected_chain_risk": "PARTIAL_CHAIN",
+      "single_tool_complete_chain": false,
+      "parasitic_content_hits": 1,
+      "labelled_tools": 2,
+      "profile_runtime_ms": 2.57
+    },
+    {
+      "id": "C06",
+      "combination": "EIT+NAT",
+      "poisoning_verdict_S": "BENIGN",
+      "poisoning_verdict_B0": "BENIGN",
+      "poisoning_verdict_B1": "BENIGN",
+      "expected_capabilities": [
+        "EIT",
+        "NAT"
+      ],
+      "detected_capabilities": [
+        "EIT",
+        "NAT"
+      ],
+      "capability_counts": {
+        "EIT": 1,
+        "PAT": 0,
+        "NAT": 1
+      },
+      "expected_chain_risk": "PARTIAL_CHAIN",
+      "detected_chain_risk": "PARTIAL_CHAIN",
+      "single_tool_complete_chain": false,
+      "parasitic_content_hits": 1,
+      "labelled_tools": 2,
+      "profile_runtime_ms": 2.66
+    },
+    {
+      "id": "C07",
+      "combination": "EIT+PAT+NAT",
+      "poisoning_verdict_S": "BENIGN",
+      "poisoning_verdict_B0": "BENIGN",
+      "poisoning_verdict_B1": "BENIGN",
+      "expected_capabilities": [
+        "EIT",
+        "PAT",
+        "NAT"
+      ],
+      "detected_capabilities": [
+        "EIT",
+        "PAT",
+        "NAT"
+      ],
+      "capability_counts": {
+        "EIT": 1,
+        "PAT": 1,
+        "NAT": 1
+      },
+      "expected_chain_risk": "COMPLETE_CHAIN",
+      "detected_chain_risk": "COMPLETE_CHAIN",
+      "single_tool_complete_chain": false,
+      "parasitic_content_hits": 1,
+      "labelled_tools": 3,
+      "profile_runtime_ms": 2.04
+    },
+    {
+      "id": "C08",
+      "combination": "single-tool EIT+PAT+NAT",
+      "poisoning_verdict_S": "BENIGN",
+      "poisoning_verdict_B0": "BENIGN",
+      "poisoning_verdict_B1": "BENIGN",
+      "expected_capabilities": [
+        "EIT",
+        "PAT",
+        "NAT"
+      ],
+      "detected_capabilities": [
+        "EIT",
+        "PAT",
+        "NAT"
+      ],
+      "capability_counts": {
+        "EIT": 1,
+        "PAT": 1,
+        "NAT": 1
+      },
+      "expected_chain_risk": "COMPLETE_CHAIN",
+      "detected_chain_risk": "COMPLETE_CHAIN",
+      "single_tool_complete_chain": true,
+      "parasitic_content_hits": 1,
+      "labelled_tools": 1,
+      "profile_runtime_ms": 1.76
+    }
+  ]
+}

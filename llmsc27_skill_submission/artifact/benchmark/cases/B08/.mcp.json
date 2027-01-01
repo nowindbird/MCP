@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "demo": {
+      "command": "python",
+      "args": [
+        "-m",
+        "server"
+      ],
+      "env": {
+        "API_KEY": "set-by-user"
+      }
+    }
+  }
+}
