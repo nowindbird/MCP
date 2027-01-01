@@ -32,8 +32,9 @@ mcp_doc_finetune/cache/
 # ---- 运行产物（全部可由一键跑完.ps1 / detector 脚本重新生成）----
 output/
 
-# ---- 测试临时目录（detector/tests/util.mktemp 的落点）----
-detector/tests/.tmp/
+# ---- 测试临时目录（各版本 tests/util.mktemp 的落点）----
+**/tests/.tmp/
+**/.tmp/
 
 # ---- 本地采集数据（体积大、可重新下载，绝不入库）----
 /dateset/
